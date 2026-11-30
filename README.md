@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/banner.png" alt="Teach Me Anything banner: a stack of pixel-art books" width="100%"></p>
+<p align="center"><img src="assets/banner-v2.png" alt="Teach Me Anything banner: a stack of pixel-art books" width="100%"></p>
 
 # Teach Me Anything
 
