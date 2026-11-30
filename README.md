@@ -2,8 +2,6 @@
 
 [![Docs: CC BY 4.0](https://img.shields.io/badge/docs-CC%20BY%204.0-lightgrey)](LICENSE)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE-CODE)
-[![Works with: any AI](https://img.shields.io/badge/works%20with-any%20AI-green)](#3-ai-compatibility)
-[![Made with: Claude](https://img.shields.io/badge/made%20with-Claude-d97757)](#2-how-this-repo-was-made)
 
 **Three learning modes for AI tutors: Normal, Widget and Ultra.**
 Paste one prompt into an AI assistant and it teaches step-by-step subjects (calculus, linear algebra, physics, chemistry, statistics, programming) the way that actually sticks: real numbers first, one idea per step, moving algebra synced with a graph, arrows on exactly what is being explained, and practice that proves you can do it alone.
