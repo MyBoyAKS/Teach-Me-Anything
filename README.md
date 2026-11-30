@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/banner.png" alt="Teach Me Anything banner: a stack of pixel-art books" width="100%"></p>
+
 # Teach Me Anything
 
 [![Docs: CC BY 4.0](https://img.shields.io/badge/docs-CC%20BY%204.0-lightgrey)](LICENSE)
