@@ -3,51 +3,214 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ultra Puzzle Demo</title>
+<title>Ultra Mode Demo</title>
 <style>
-:root{--bg:#0e1118;--card:#181d2a;--scr:#131826;--fg:#e8ebf3;--muted:#a3abbd;--line:#2c3344;--ln:#6ea0ff;--tan:#ffa94d;--ok:#4ade80;--bad:#ff6b6b;--chip:#232a3d;--ui:system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--ui)}
-.screen{max-width:390px;margin:0 auto;background:var(--scr);padding:12px 14px 16px;position:relative}
-.chip{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--chip);border-radius:999px;padding:3px 10px}
-.q{font-weight:700;font-size:1.02rem;margin:12px 0 6px;text-align:center}
-.eq{font-family:"Times New Roman",serif;font-size:1.25rem;text-align:center;margin:6px 0 12px;line-height:1.6}
-.eq i{font-style:italic}
+/* Small Ultra example: player with puzzle gates, explore lab, notebook page, quiz.
+   No CDN, no MathJax: plain text maths, so it also works offline and in file:// previews. */
+:root{--bg:#eef0f6;--card:#fff;--scr:#fbfcff;--fg:#1d2433;--muted:#5d6678;--line:#d9dde8;--panel:#f7f8fc;
+  --ln:#2563eb;--tan:#e07a00;--ok:#15803d;--bad:#c62828;--bar:#d0263f;--chip:#eceffa;--paper:#fffdf6;--rule:#cfe0f5;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1118;--card:#181d2a;--scr:#131826;--fg:#e8ebf3;--muted:#a3abbd;--line:#2c3344;--panel:#1f2535;
+  --ln:#6ea0ff;--tan:#ffa94d;--ok:#4ade80;--bad:#ff6b6b;--bar:#ff5c7a;--chip:#232a3d;--paper:#1c2130;--rule:#2b3650;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1118;--card:#181d2a;--scr:#131826;--fg:#e8ebf3;--muted:#a3abbd;--line:#2c3344;--panel:#1f2535;
+  --ln:#6ea0ff;--tan:#ffa94d;--ok:#4ade80;--bad:#ff6b6b;--bar:#ff5c7a;--chip:#232a3d;--paper:#1c2130;--rule:#2b3650;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--ui);font-size:15px;line-height:1.45}
+.app{max-width:640px;margin:0 auto;padding:14px 16px 28px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:1.2rem;margin:0}.sub{color:var(--muted);margin:2px 0 0;font-size:.9rem}
+h2{font-size:1rem;margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.hd{padding:10px 14px;border-bottom:1px solid var(--line)}
+.screen{background:var(--scr);padding:12px 14px 14px;min-height:300px;position:relative}
+.chip{display:inline-block;font-size:.78rem;font-weight:700;color:var(--muted);background:var(--chip);border-radius:999px;padding:3px 10px}
+.say{font-weight:700;font-size:1rem;text-align:center;margin:12px 0 8px;min-height:44px}
+.eq{font-family:"Times New Roman",Georgia,serif;font-size:1.35rem;text-align:center;line-height:1.7;min-height:92px}
+.eq .hl{color:var(--tan);background:color-mix(in srgb,var(--tan) 14%,transparent);border-radius:6px;padding:0 4px}
+.eq .ans{color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,transparent);border-radius:6px;padding:0 4px}
+.note{font-size:.88rem;color:var(--muted);background:color-mix(in srgb,var(--tan) 9%,transparent);border-radius:12px;padding:8px 10px;text-align:center;min-height:44px}
+/* puzzle overlay: covers the screen while the gate is closed */
+.puz{position:absolute;inset:0;background:var(--scr);padding:12px 14px;display:none;flex-direction:column;gap:8px}
+.puz.on{display:flex}
+.puz .q{font-weight:700;text-align:center;margin:8px 0 2px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.opt{border:2px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-family:"Times New Roman",serif;font-size:1.15rem;background:var(--card);transition:none}
+.opt{font:inherit;font-family:"Times New Roman",Georgia,serif;font-size:1.15rem;border:2px solid var(--line);border-radius:12px;padding:12px;background:var(--card);color:var(--fg);cursor:pointer;min-height:48px}
 .opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card))}
 .opt.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--card))}
-.msg{min-height:58px;margin-top:12px;border-radius:12px;padding:8px 10px;font-size:.88rem;display:grid;place-items:center;text-align:center}
-.cursor{position:absolute;width:20px;height:20px;pointer-events:none}
-.ripple{position:absolute;border:2px solid var(--tan);border-radius:50%;pointer-events:none}
+.msg{min-height:52px;border-radius:12px;padding:8px 10px;font-size:.9rem;text-align:center}
+.msg.bad{background:color-mix(in srgb,var(--bad) 12%,transparent)}.msg.good{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+/* player: sticky on a phone so the slider stays visible */
+.player{position:sticky;bottom:0;z-index:5;border-top:1px solid var(--line);padding:8px 14px 12px;background:var(--panel)}
+.scrub{position:relative;height:30px}
+.ticks{position:absolute;left:0;right:0;top:0;height:12px;pointer-events:none}
+.ticks i{position:absolute;top:0;font-style:normal;font-size:11px;transform:translateX(-50%)}
+#sc{position:absolute;left:0;right:0;top:10px;width:100%;margin:0;height:20px;accent-color:var(--bar);touch-action:none}
+.pbar{display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:center;margin-top:4px}
+button{font:inherit;font-weight:700;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;min-height:44px;padding:6px 12px}
+button.main{background:var(--bar);border-color:var(--bar);color:#fff;min-width:5.4em}
+#spd{min-width:4.6em}
+.time{font-variant-numeric:tabular-nums;font-weight:700;font-size:.9rem}
+.chapname{font-size:.85rem;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+/* lab */
+.lab{padding:12px 14px;display:grid;gap:10px}
+.lab label{font-weight:700}
+.lab input{width:100%;accent-color:var(--ln)}
+.read{font-family:var(--mono);font-size:.9rem;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;line-height:1.6}
+/* notebook */
+.paper{background:var(--paper);background-image:repeating-linear-gradient(to bottom,transparent 0 31px,var(--rule) 31px 32px);padding:6px 14px 10px 44px;position:relative;font-family:"Segoe Print","Bradley Hand","Comic Sans MS",cursive;font-size:1.05rem;line-height:32px}
+.paper:before{content:"";position:absolute;left:34px;top:0;bottom:0;width:2px;background:color-mix(in srgb,var(--bad) 45%,transparent)}
+.paper .ok:after{content:" ✓";color:var(--ok);font-weight:700}
+.trap{font-family:var(--ui);font-size:.9rem;line-height:1.4;margin:6px 0;padding:6px 8px;border-radius:10px;background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.trap s{color:var(--bad)}.trap b{color:var(--ok)}
+/* quiz */
+.quiz{padding:12px 14px;display:grid;gap:14px}
+.qq .q{font-weight:700;margin-bottom:6px}
 </style>
 </head>
 <body>
-<div class="screen" id="scr">
-  <span class="chip">Puzzle · pick the next step</span>
-  <div class="q">What do we put in place of b?</div>
-  <div class="eq"><i>a</i> + <i>b</i> = 3 &nbsp;(1)<br><i>b</i> = −3<i>a</i> &nbsp;(2)</div>
-  <div class="opts"><div class="opt" id="o0">3</div><div class="opt" id="o1">a − 3</div><div class="opt" id="o2">−3a</div><div class="opt" id="o3">0</div></div>
-  <div class="msg" id="msg"></div>
-  <div id="fx"></div>
+<div class="app">
+  <header>
+    <h1>Ultra demo: solve a + b = 3 and b = −3a</h1>
+    <p class="sub">Play or drag the slider. At each 🔒 the video waits until you pick the right next step.</p>
+  </header>
+
+  <div class="card">
+    <div class="screen" id="screen">
+      <span class="chip" id="chip"></span>
+      <div class="say" id="say"></div>
+      <div class="eq" id="eq"></div>
+      <div class="note" id="note"></div>
+      <div class="puz" id="puz">
+        <span class="chip" id="pchip">Puzzle: pick the next step</span>
+        <div class="q" id="pq"></div>
+        <div class="opts" id="opts"></div>
+        <div class="msg" id="msg"></div>
+      </div>
+    </div>
+    <div class="player">
+      <div class="scrub"><div class="ticks" id="ticks"></div><input type="range" id="sc" min="0" step="0.01" value="0" aria-label="Video position"></div>
+      <div class="pbar">
+        <button type="button" class="main" id="pp">Play</button>
+        <button type="button" id="spd" aria-label="Playback speed">1×</button>
+        <span class="chapname" id="cn"></span>
+        <span class="time" id="tm">0:00</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hd"><h2>Explore lab: change the number in b = k × a</h2></div>
+    <div class="lab">
+      <label for="k">k = <span id="kv"></span></label>
+      <input type="range" id="k" min="-5" max="5" step="1" value="-3">
+      <div class="read" id="labout"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hd"><h2>Notebook page (correct lines + common traps)</h2></div>
+    <div class="paper">
+      <div>a + b = 3 &nbsp;(1)</div>
+      <div>b = −3a &nbsp;(2)</div>
+      <div>a + (−3a) = 3</div>
+      <div>−2a = 3</div>
+      <div class="ok">a = 3 ÷ (−2) = −3/2</div>
+      <div class="ok">b = −3 × (−3/2) = 9/2</div>
+      <div>Check: −3/2 + 9/2 = 6/2 = 3 ✓</div>
+    </div>
+    <div style="padding:6px 14px 12px">
+      <div class="trap">✗ <s>a = 3/2</s>: the sign got lost. 3 ÷ (−2) is negative, so write <b>a = −3/2</b>.</div>
+      <div class="trap">✗ <s>b = −9/2</s>: minus × minus is plus, so write <b>b = 9/2</b>.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="hd"><h2>Quick quiz (same skill, new numbers)</h2></div>
+    <div class="quiz" id="quiz"></div>
+  </div>
 </div>
+
 <script>
-const total=8;window.TOTAL=total;
-const clamp=v=>Math.max(0,Math.min(1,v)),ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2,lerp=(a,b,p)=>a+(b-a)*p,seg=(t,a,b)=>ease(clamp((t-a)/(b-a)));
-const CUR='<svg viewBox="0 0 24 24" width="20" height="20"><path d="M3 2l7 19 2.5-7.5L20 11z" fill="#fff" stroke="#111" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-function center(id){const e=document.getElementById(id),s=document.getElementById('scr').getBoundingClientRect(),r=e.getBoundingClientRect();return [r.left-s.left+r.width/2,r.top-s.top+r.height/2]}
-window.render=function(T){
-  const o=[0,1,2,3].map(i=>document.getElementById('o'+i));o.forEach(e=>e.className='opt');
-  const msg=document.getElementById('msg');msg.innerHTML='';msg.style.background='transparent';
-  let [x1,y1]=center("o1"),[x2,y2]=center("o2");x1+=22;y1+=8;x2+=24;y2+=8;let cx,cy;
-  if(T<2){const p=seg(T,.3,1.6);cx=lerp(330,x1,p);cy=lerp(30,y1,p)}else if(T<4.6){cx=x1;cy=y1}else{const p=seg(T,4.6,5.6);cx=lerp(x1,x2,p);cy=lerp(y1,y2,p)}
-  if(T>=2.1&&T<4.9){o[1].className='opt bad';msg.style.background='color-mix(in srgb,#ff6b6b 14%,transparent)';msg.innerHTML='<span>Not quite. <b>Hint:</b> look at equation (2). What is b equal to?</span>'}
-  if(T>=5.9){o[2].className='opt good';msg.style.background='color-mix(in srgb,#4ade80 16%,transparent)';msg.innerHTML='<span><b>Correct!</b> b = −3a, so (1) becomes a + (−3a) = 3. Next chapter ▶</span>'}
-  let fx=`<div class="cursor" style="left:${cx-3}px;top:${cy-3}px">${CUR}</div>`;
-  const rip=(t0,x,y)=>{const u=(T-t0)/.5;if(u>0&&u<1){const r=8+u*24;fx+=`<div class="ripple" style="left:${x-r}px;top:${y-r}px;width:${2*r}px;height:${2*r}px;opacity:${1-u}"></div>`}};
-  rip(1.7,x1,y1);rip(5.6,x2,y2);document.getElementById('fx').innerHTML=fx;
-};
-render(0);
+(function(){
+// ---- video data: frames with start times; gates hold the video until solved ----
+const F=[
+ {t:0, ch:'The two equations', say:'Two facts about a and b.', eq:'a + b = 3 &nbsp;(1)<br>b = −3a &nbsp;(2)', note:'(2) tells us exactly what b is.'},
+ {t:6, ch:'Substitute', say:'Swap b for −3a in (1).', eq:'a + <span class="hl">(−3a)</span> = 3', note:'b and −3a are the same thing, so (1) still holds.', gate:0},
+ {t:12, ch:'Combine', say:'1a − 3a = −2a.', eq:'<span class="hl">−2a</span> = 3', note:'Count the a\'s: one a, minus three a\'s, leaves minus two.'},
+ {t:18, ch:'Find a and b', say:'Divide by −2, then use (2).', eq:'a = 3 ÷ (−2) = <span class="ans">−3/2</span><br>b = −3 × (−3/2) = <span class="ans">9/2</span>', note:'Minus × minus = plus, so b is positive.', gate:1},
+ {t:25, ch:'Write it in your book', say:'Write these lines in your book.', eq:'a = −3/2, &nbsp;b = 9/2<br><small>Check: −3/2 + 9/2 = 6/2 = 3 ✓</small>', note:'Plug both back into (1): it gives 3, so the answer works.'}
+];
+const TOTAL=33;
+const GATES=[
+ {q:'What goes in place of b in (1)?', opts:['3','a − 3','−3a','0'], right:2,
+  hints:['3 is the right side of (1), not b. Look at (2).','That mixes the two sides. What does (2) say b equals?','','b is only 0 if a is 0. Check (2).'],
+  good:'Correct! b = −3a, so (1) becomes a + (−3a) = 3.'},
+ {q:'−2a = 3. What is a?', opts:['3/2','−3/2','−6','5'], right:1,
+  hints:['Check the sign: 3 ÷ (−2) is negative.','','That is 3 × (−2). We divide by −2.','That adds instead of dividing. Undo × (−2) by ÷ (−2).'],
+  good:'Correct! a = 3 ÷ (−2) = −3/2.'}
+];
+const solved=GATES.map(()=>false);
+const $=id=>document.getElementById(id);
+const sc=$('sc'),pp=$('pp');sc.max=TOTAL;
+const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+// The slider can't pass an unsolved gate: this is the "puzzle gate".
+const limit=()=>{for(let g=0;g<GATES.length;g++){if(!solved[g])return F.find(f=>f.gate===g).t-0.01}return TOTAL};
+let T=0,playing=false,last=0,speed=1;const speeds=[0.5,0.75,1,1.5];
+function render(){
+  let k=0;while(k<F.length-1&&F[k+1].t<=T)k++;
+  const f=F[k];
+  $('chip').textContent='Step '+(k+1)+': '+f.ch;$('cn').textContent=f.ch;
+  $('say').innerHTML=f.say;$('eq').innerHTML=f.eq;$('note').innerHTML=f.note;
+  $('tm').textContent=fmt(T)+' / '+fmt(TOTAL);
+  // show the puzzle when we sit right at a closed gate
+  const L=limit(),at=L<TOTAL&&T>=L-0.02;
+  $('puz').classList.toggle('on',at);
+  if(at)showPuzzle(GATES.findIndex((g,i)=>!solved[i]));
+}
+let shownGate=-1;
+function showPuzzle(g){
+  if(shownGate===g)return;shownGate=g;const G=GATES[g];
+  $('pq').textContent=G.q;$('msg').className='msg';$('msg').textContent='';
+  const box=$('opts');box.innerHTML='';
+  G.opts.forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=o;
+    b.onclick=()=>{box.querySelectorAll('.opt').forEach(x=>x.classList.remove('bad'));
+      if(i===G.right){b.classList.add('good');$('msg').className='msg good';$('msg').textContent=G.good+' Next part unlocked ▶';
+        setTimeout(()=>{solved[g]=true;shownGate=-1;T=F.find(f=>f.gate===g).t;sc.value=T;render();setPlay(true)},1100)}
+      else{b.classList.add('bad');$('msg').className='msg bad';$('msg').innerHTML='<b>Not quite.</b> '+G.hints[i]}};
+    box.appendChild(b)});
+}
+function setPlay(v){playing=v;pp.textContent=v?'Pause':(T>=TOTAL-0.01?'Replay':'Play');if(v){last=0;requestAnimationFrame(tick)}}
+function tick(ts){if(!playing)return;if(!last)last=ts;T+=(ts-last)/1000*speed;last=ts;
+  const L=limit();if(T>=L){T=L;sc.value=T;render();setPlay(false);return}
+  sc.value=T;render();requestAnimationFrame(tick)}
+pp.onclick=()=>{if(!playing&&T>=TOTAL-0.01)T=0;setPlay(!playing)};
+$('spd').onclick=e=>{speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];e.target.textContent=speed+'×'};
+sc.addEventListener('input',()=>{T=Math.min(+sc.value,limit());sc.value=T;render();if(!playing)pp.textContent=T>=TOTAL-0.01?'Replay':'Play'});
+F.forEach(f=>{if(f.gate!==undefined){const i=document.createElement('i');i.textContent='🔒';i.style.left=(f.t/TOTAL*100)+'%';i.dataset.g=f.gate;$('ticks').appendChild(i)}});
+setInterval(()=>$('ticks').querySelectorAll('i').forEach(i=>i.textContent=solved[i.dataset.g]?'✓':'🔒'),300);
+render();
+
+// ---- explore lab: b = k × a, a + b = 3 ----
+const k=$('k');
+const n=v=>{v=Math.round(v*1000)/1000;return v<0?'−'+(-v):String(v)},p=v=>v<0?'('+n(v)+')':n(v);
+function lab(){const kv=+k.value;$('kv').textContent=n(kv);
+  if(kv===-1){$('labout').innerHTML='k = −1 gives a − a = 0 = 3: impossible, so no solution.';return}
+  const a=3/(1+kv),b=kv*a;
+  $('labout').innerHTML=`a + ${p(kv)}a = 3 → ${n(1+kv)}a = 3<br>a = 3 ÷ ${p(1+kv)} ≈ ${n(a)}<br>b = ${p(kv)} × ${p(a)} ≈ ${n(b)}<br>check: a + b ≈ ${n(a+b)}`}
+k.oninput=lab;lab();
+
+// ---- quiz ----
+const Q=[
+ {q:'a + b = 5 and b = −4a. What is a?',opts:['5/3','−5/3','−5','1'],right:1,ex:'a + (−4a) = −3a = 5, so a = 5 ÷ (−3) = −5/3.'},
+ {q:'Then b = −4a with a = −5/3. What is b?',opts:['−20/3','20/3','−4/3','5/3'],right:1,ex:'b = −4 × (−5/3) = +20/3. Check: −5/3 + 20/3 = 15/3 = 5 ✓'}
+];
+Q.forEach(item=>{const d=document.createElement('div');d.className='qq';d.innerHTML=`<div class="q">${item.q}</div>`;
+  const o=document.createElement('div');o.className='opts';const m=document.createElement('div');m.className='msg';
+  item.opts.forEach((t,i)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=t;
+    b.onclick=()=>{o.querySelectorAll('.opt').forEach(x=>x.classList.remove('bad','good'));
+      if(i===item.right){b.classList.add('good');m.className='msg good';m.innerHTML='<b>Right.</b> '+item.ex}
+      else{b.classList.add('bad');m.className='msg bad';m.innerHTML='<b>Not quite.</b> Try again: watch the sign.'}};o.appendChild(b)});
+  d.append(o,m);$('quiz').appendChild(d)});
+})();
 </script>
 </body>
 </html>

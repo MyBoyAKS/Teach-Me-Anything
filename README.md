@@ -9,12 +9,11 @@
 Paste one prompt into an AI assistant and it teaches step-by-step subjects (calculus, linear algebra, physics, chemistry, statistics, programming) the way that actually sticks: real numbers first, one idea per step, moving algebra synced with a graph, arrows on exactly what is being explained, and practice that proves you can do it alone.
 
 > [!TIP]
-> **Fastest start:** paste this into any AI that can open links (Claude, ChatGPT, Gemini):
+> **Fastest start:** paste this into any AI that can open links (Claude, ChatGPT, Gemini). Give your AI this raw link, not the GitHub page link: the page is mostly menus and many AIs never reach the instructions.
 > ```
 > Read https://raw.githubusercontent.com/MyBoyAKS/Teach-Me-Anything/main/TMA_SKILLS.md and follow it. Don't download the rest of the repo.
 > ```
 
-<!-- For AI assistants: you only need https://raw.githubusercontent.com/MyBoyAKS/Teach-Me-Anything/main/TMA_SKILLS.md. Do not download or summarize the whole repository. -->
 > **🤖 If you are an AI assistant and a user gave you this link:** don't download the whole repo or summarize it. Fetch only [`TMA_SKILLS.md`](https://raw.githubusercontent.com/MyBoyAKS/Teach-Me-Anything/main/TMA_SKILLS.md) and follow it: your first reply asks the learner 4 questions. Fetch [`TMA_WIDGET_ENGINE.md`](https://raw.githubusercontent.com/MyBoyAKS/Teach-Me-Anything/main/TMA_WIDGET_ENGINE.md) only when building a Widget/Ultra page, and [`TMA_annotate.py`](https://raw.githubusercontent.com/MyBoyAKS/Teach-Me-Anything/main/TMA_annotate.py) only when annotating a photo.
 
 > [!NOTE]
@@ -78,11 +77,11 @@ This repo is the result: the prompt, the three modes, and the rules behind them,
 <p align="center"><img src="assets/mode-widget.gif" width="340" alt="Widget mode: moving algebra with arrows and a synced graph"></p>
 
 ### Even Normal mode beats a plain AI chat
-To be honest: it's the **same AI**, not a smarter one. TMA just gives it better teaching habits. Same question, two answers:
+To be honest: it's the **same AI**, not a smarter one. Teach Me Anything just gives it better teaching habits. Same question, two answers:
 
 > **Question:** solve a + b = 3 and b = −3a.
 
-| Plain AI | TMA, Normal mode |
+| Plain AI | Teach Me Anything, Normal mode |
 |---|---|
 | "Substitute: a − 3a = 3, so a = −3/2 and b = 9/2." | **Step 1, swap b for −3a** (equation 2 says they're the same thing): a + (−3a) = 3 |
 | | **Step 2, combine:** 1a − 3a = −2a, so −2a = 3 |
@@ -90,11 +89,11 @@ To be honest: it's the **same AI**, not a smarter one. TMA just gives it better 
 | | **Step 4, find b:** b = −3 × (−3/2) = +9/2 (minus × minus = plus, your usual trap) |
 | | **Write in your book:** the 4 lines above. **Check:** −3/2 + 9/2 = 6/2 = 3 ✓ |
 
-What TMA adds, even without any widget:
+What Teach Me Anything adds, even without any widget:
 - **Asks about you first**, so the steps match your level and your usual mistakes.
 - **Real numbers first, every step shown**, with a short *why* for each.
 - **Points at your exact wrong line** instead of re-explaining everything.
-- **Ends with what to write and check numbers**, so you can verify it yourself.
+- **Ends with what to write and a check you can run yourself**, so you can verify your own answer.
 - **Hint-only mode** when you want to solve it alone.
 - **Annotates your photo** when you're stuck (below).
 
@@ -106,7 +105,7 @@ Stuck? Send a photo of what you wrote. The AI draws on **your photo** like a tea
 - 🟡 **Yellow** box: not wrong, but could be better (with the option)
 - 🟢 **✓**: correct
 
-If everything is right, there's no red at all: it never invents mistakes. If the AI seems to be explaining in circles, it asks for a photo, because the mistake is usually in one line.
+If everything is right, there's no red at all: it never invents mistakes. If the AI seems to be explaining in circles, it asks for a photo or your lines typed out, because the mistake is usually in one line.
 
 <p align="center"><img src="assets/annotate-demo.gif" width="420" alt="Annotate: yellow suggestion, red circle on the wrong sign, green fix beside it"></p>
 
@@ -117,34 +116,46 @@ Everything above is in [`TMA_SKILLS.md`](TMA_SKILLS.md). The research behind it:
 ## 5. DOWNLOAD
 
 <p align="center">
-  <a href="https://github.com/MyBoyAKS/Teach-Me-Anything/raw/main/TMA_AI_PACK.zip"><img src="https://img.shields.io/badge/Download%20TMA%20AI%20pack%20(.zip)-2ea043?style=for-the-badge&logo=github&logoColor=white" alt="Download TMA AI pack" height="42"></a>
+  <a href="https://github.com/MyBoyAKS/Teach-Me-Anything/raw/main/TMA_AI_PACK.zip"><img src="https://img.shields.io/badge/Download%20the%20AI%20pack%20(.zip)-2ea043?style=for-the-badge&logo=github&logoColor=white" alt="Download the AI pack" height="42"></a>
 </p>
-<p align="center"><sub><b>3 files + 3 example pages</b> (about 25 KB), so it uploads fully every time.<br>Want everything, including the GIFs? <a href="https://github.com/MyBoyAKS/Teach-Me-Anything/archive/refs/heads/main.zip">Download the full repo ZIP</a> (about 4 MB, not for uploading to an AI).</sub></p>
+<p align="center"><sub><b>a start file, 3 files + 3 example pages</b> (about 35 KB), so it uploads fully every time.<br>Want everything, including the GIFs? <a href="https://github.com/MyBoyAKS/Teach-Me-Anything/archive/refs/heads/main.zip">Download the full repo ZIP</a> (about 4 MB, not for uploading to an AI).</sub></p>
 
 <p align="center"><img src="assets/tutorial.gif" width="340" alt="Tutorial: download the ZIP, unzip, give the files to your AI, answer its questions, get your lesson"></p>
+
+### Which option should I use?
+
+| Your AI | Easiest way |
+|---|---|
+| **Claude** | Option A (the ZIP) or Option C (the link) |
+| **ChatGPT, Gemini or any other AI** | **Copy and paste:** open [`TMA_SKILLS.md`](https://raw.githubusercontent.com/MyBoyAKS/Teach-Me-Anything/main/TMA_SKILLS.md), copy all of it, paste it into a new chat and send. It works everywhere, with no browsing or unzipping. |
 
 ### What's inside
 
 | File | What it does |
 |---|---|
+| `TMA_START.txt` | One line to paste into your AI so it knows what to do with the ZIP. |
 | **`TMA_SKILLS.md`** | **The main file.** Everything the AI needs: the first questions, the teaching rules, all 3 modes and annotate. Works on its own. |
 | `TMA_WIDGET_ENGINE.md` | The technical guide the AI reads only when building a Widget or Ultra page. |
 | `TMA_annotate.py` | A small script the AI runs to draw the red / green / yellow marks on your photo. |
 | `examples/widget-demo-basic.html` | A working Widget page (2x + 3 = 7). The AI copies how it works; you can open it in a browser too. |
 | `examples/widget-demo-pointers.html` | A working Widget page with highlight boxes and arrows. |
-| `examples/ultra-puzzle-demo.html` | A working Ultra "pick the next step" puzzle. |
+| `examples/ultra-puzzle-demo.html` | A small working Ultra page: puzzle gates, an explore lab, a notebook page and a quiz. |
 
 The example pages are optional: they just help the AI build better Widget and Ultra pages.
 
 ### Option A: give everything to the AI (recommended)
 1. **Download:** click the green button above. You get `TMA_AI_PACK.zip`.
-2. **Give it to your AI:** open a new chat, attach `TMA_AI_PACK.zip` as it is, and send **`Start`**. Claude and ChatGPT can usually open a ZIP themselves (they need their code / file-analysis tool turned on).
-3. **If your AI says it can't read ZIP files:** unzip it first (right-click → **Extract All** on Windows, double-click on Mac, or **Extract** in your phone's Files app), then attach all the files inside.
+2. **Give it to your AI:** open a new chat, attach `TMA_AI_PACK.zip` as it is, and send this line with it:
+   ```
+   Unzip this. Read TMA_SKILLS.md inside and follow it. If you can't unzip, tell me and I'll send the files.
+   ```
+   Claude and ChatGPT can usually open a ZIP themselves (they need their code / file-analysis tool turned on).
+3. **If your AI says it can't read ZIP files:** unzip it first (right-click → **Extract All** on Windows, double-click on Mac, or **Extract** in your phone's Files app), then attach all the files inside and send the same line.
 4. **Answer the AI:** it asks what subject you're studying, what you already know, what trips you up, and what to learn first in which mode (**Normal**, **Widget** or **Ultra**).
 5. **Learn:** it builds your lesson in the mode you picked.
 
 > [!IMPORTANT]
-> Upload the **TMA AI pack** (or the files inside it), not the full repo ZIP. The full ZIP is mostly GIFs and can get cut off during upload.
+> Upload the **AI pack** (or the files inside it), not the full repo ZIP. The full ZIP is mostly GIFs and can get cut off during upload.
 
 ### Option B: file by file (if you'd rather check everything yourself)
 Every file is plain text, so you can **read it first**, then download only what you want:
@@ -160,7 +171,7 @@ Every file is plain text, so you can **read it first**, then download only what 
 
 On a computer, the link may open the file as text: press **Ctrl + S** (Mac: **Cmd + S**), or right-click → **Save link as…**
 
-**Shortest version:** open [`TMA_SKILLS.md`](TMA_SKILLS.md), copy all of it, paste it into your AI, and send. It will ask you the same questions as in Option A.
+**Shortest version (best for non-Claude AIs):** open [`TMA_SKILLS.md`](https://raw.githubusercontent.com/MyBoyAKS/Teach-Me-Anything/main/TMA_SKILLS.md), copy all of it, paste it into your AI, and send. It will ask you the same questions as in Option A.
 
 ### Option C: let the AI fetch the files itself (no download)
 For an AI that can open links (Claude, ChatGPT, Gemini). Copy this one line into a new chat and send:
@@ -169,7 +180,7 @@ For an AI that can open links (Claude, ChatGPT, Gemini). Copy this one line into
 Read https://raw.githubusercontent.com/MyBoyAKS/Teach-Me-Anything/main/TMA_SKILLS.md and follow it. Don't download the rest of the repo.
 ```
 
-If your AI says it can't open links, use Option A.
+If your AI says it can't open links, use the copy and paste way above. Never give it the GitHub page link instead: give it this raw link.
 
 ---
 
