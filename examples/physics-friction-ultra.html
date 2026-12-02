@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Friction with an angle</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Caveat:wght@500;700&display=swap">
+<script>
+window.MathJax={svg:{fontCache:'local'},startup:{ready(){MathJax.startup.defaultReady();MathJax.startup.promise.then(()=>{window.__mj=true;window.__boot&&window.__boot()})}}};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js" async></script>
+<style>
+:root{
+  --bg:#eef0f6;--card:#fff;--scr:#fbfcff;--fg:#1d2433;--muted:#5d6678;--line:#d9dde8;--grid:#e8ebf2;--panel:#f2f4fa;
+  --ln:#2563eb;--tan:#d96f00;--ok:#15803d;--bad:#c62828;--bar:#d0263f;--chip:#eceffa;--paper:#fffdf6;--rule:#c9d8ee;
+  --ui:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;--hand:"Caveat","Segoe Print","Bradley Hand",cursive;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1118;--card:#181d2a;--scr:#131826;--fg:#e8ebf3;--muted:#a3abbd;--line:#2c3344;--grid:#222838;--panel:#1f2535;
+  --ln:#6ea0ff;--tan:#ffa94d;--ok:#4ade80;--bad:#ff6b6b;--bar:#ff5c7a;--chip:#232a3d;--paper:#1b1f2b;--rule:#2d3a52;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1118;--card:#181d2a;--scr:#131826;--fg:#e8ebf3;--muted:#a3abbd;--line:#2c3344;--grid:#222838;--panel:#1f2535;
+  --ln:#6ea0ff;--tan:#ffa94d;--ok:#4ade80;--bad:#ff6b6b;--bar:#ff5c7a;--chip:#232a3d;--paper:#1b1f2b;--rule:#2d3a52;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--ui);font-size:15px;line-height:1.45}
+.app{max-width:640px;margin:0 auto;padding:14px 16px 32px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:1.2rem;margin:0;text-wrap:balance}.sub{color:var(--muted);margin:2px 0 0;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:clip}
+.hd{padding:10px 14px;border-bottom:1px solid var(--line)}.hd h2{font-size:1rem;margin:0}.hd p{margin:2px 0 0;color:var(--muted);font-size:.85rem}
+/* split view: working first then the picture on a phone, side by side on a wide screen */
+.screen{background:var(--scr);display:grid;grid-template-columns:1fr}
+.pic{position:relative;order:2;border-top:1px dashed var(--line)}
+#fbd,#labsvg{display:block;width:100%;height:auto;aspect-ratio:360/270}
+.work{position:relative;order:1;padding:10px 0 8px;min-width:0}
+@media (min-width:780px){.app{max-width:980px}.screen{grid-template-columns:1fr 1fr;align-items:stretch}.pic{order:0;border-top:0;border-right:1px dashed var(--line);display:flex;flex-direction:column;justify-content:center}}
+.chip{display:inline-block;margin:0 12px;font-size:.78rem;font-weight:700;color:var(--muted);background:var(--chip);border-radius:999px;padding:3px 10px}
+.txt{position:relative;margin:0 14px}
+.txt .tl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;opacity:0;visibility:hidden}
+#say{height:58px;font-weight:700;font-size:1rem}
+#note{height:90px;font-size:.88rem;color:var(--muted)}
+#note .tl{background:color-mix(in srgb,var(--tan) 9%,transparent);border-radius:12px;padding:4px 10px}
+.stage{position:relative;height:176px;overflow:hidden;font-size:clamp(17px,5vw,22px)}
+.layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:6px 10px;visibility:hidden;pointer-events:none}
+.layer .row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 3px;width:100%}
+.layer .row>.brk{flex-basis:100%;height:14px}
+.layer .row>.full{flex-basis:100%;justify-content:center;font-size:.66em}
+.vis.full{font-size:.66em;justify-content:center}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:5}
+.tok{display:inline-flex;align-items:center;padding:2px 2px;border-radius:8px}
+.tok.gap,.vis.gap{padding:2px 9px}
+.fr{display:inline-flex;flex-direction:column;align-items:center;margin:0 3px}
+.fr .num,.fr .den{display:flex;align-items:center;justify-content:center}
+.fr .bar{align-self:stretch;height:2px;padding:0;margin:3px 0;background:currentColor;border-radius:1px}
+.vis{position:absolute;left:0;top:0;will-change:transform,opacity;transform-origin:center;display:inline-flex;align-items:center;padding:2px 2px;border-radius:8px;white-space:nowrap}
+.vis.barv{padding:0;height:2px;background:var(--fg);border-radius:1px}
+.vis .stk{position:absolute;left:-1px;right:-1px;top:50%;height:3px;margin-top:-1.5px;background:var(--bad);border-radius:2px;transform-origin:left;transform:scaleX(0) rotate(-8deg)}
+.c-ok{color:var(--ok)}.c-bad{color:var(--bad)}.c-ln{color:var(--ln)}.c-tan{color:var(--tan)}.c-mut{color:var(--muted)}
+.c-ans{color:var(--ok);background:color-mix(in srgb,var(--ok) 20%,transparent)}
+/* live readout: a strip under the drawing, so it never covers an arrow or the floor */
+.ro{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:2px 10px;margin:0 10px 10px;font-size:.78rem;font-weight:700;line-height:1.35;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ro .q{color:var(--muted);font-weight:600}.ro .new{color:var(--ok)}
+/* puzzle overlay sits on the working side so the picture stays visible */
+.pz{position:absolute;inset:0;background:var(--scr);z-index:20;padding:10px 12px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.pz[hidden]{display:none}
+.pz .pq{font-weight:700;text-align:center;font-size:1rem}
+.pz .pc{text-align:center;color:var(--muted);font-size:.85rem}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{min-height:52px;font-size:.95rem;font-weight:700;font-variant-numeric:tabular-nums}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--card));color:var(--fg)}
+.opt.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--card))}
+.msg{min-height:52px;border-radius:12px;padding:8px 10px;font-size:.88rem;display:grid;place-items:center;text-align:center}
+.msg.bad{background:color-mix(in srgb,var(--bad) 12%,transparent)}.msg.good{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+/* player */
+.player{position:sticky;bottom:0;z-index:25;border-top:1px solid var(--line);padding:8px 14px 12px;background:var(--panel)}
+.scrub{position:relative;height:30px}
+.ticks{position:absolute;left:0;right:0;top:4px;height:6px;pointer-events:none}
+.ticks i{position:absolute;top:0;width:3px;height:6px;background:var(--muted);border-radius:1px;transform:translateX(-1px)}
+.ticks i.pzt{width:8px;height:8px;top:-1px;background:var(--tan);transform:translateX(-4px) rotate(45deg);border-radius:1px}
+#sc{position:absolute;left:0;right:0;top:8px;width:100%;margin:0;height:22px;accent-color:var(--bar);touch-action:none}
+.pbar{display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:center;margin-top:6px}
+button{font:inherit;font-weight:700;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;touch-action:manipulation;min-height:44px;padding:6px 12px}
+button:disabled{cursor:default;opacity:.75}
+button.main{background:var(--bar);border-color:var(--bar);color:#fff;min-width:5.6em}
+button:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
+.time{font-variant-numeric:tabular-nums;font-weight:700;font-size:.9rem}
+.chapname{font-size:.85rem;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.chaps{display:grid;gap:6px;padding:10px 14px}
+.chaps button{text-align:left;display:flex;gap:10px;align-items:center;min-height:42px;font-weight:600}
+.chaps button b{font-variant-numeric:tabular-nums;color:var(--bar);min-width:2.6em}
+.chaps button.on{border-color:var(--bar);background:color-mix(in srgb,var(--bar) 10%,var(--card))}
+.chaps button.pzb{border-style:dashed}.chaps button.pzb b{color:var(--tan)}
+/* lab */
+.labwrap{display:grid;grid-template-columns:1fr}
+@media (min-width:780px){.labwrap{grid-template-columns:1fr 1fr}}
+.labpic{position:relative;background:var(--scr)}
+.ctrls{padding:10px 14px;display:grid;gap:8px}
+.sl{display:grid;grid-template-columns:5.2em 1fr 4.6em;gap:8px;align-items:center;font-size:.9rem}
+.sl b{font-variant-numeric:tabular-nums;text-align:right}
+.sl input{width:100%;min-height:36px;accent-color:var(--ln);touch-action:pan-y}
+.status{border-radius:12px;padding:8px 10px;font-size:.88rem;background:var(--panel)}
+.status.warn{background:color-mix(in srgb,var(--tan) 14%,transparent)}
+.gal{display:flex;flex-wrap:wrap;gap:6px}
+.gal button{min-height:40px;font-size:.85rem;padding:4px 10px}
+.peek{border-radius:12px;border:1px dashed var(--line);padding:8px 10px;font-size:.88rem}
+.peek[hidden]{display:none}
+/* notebook */
+.paper{background:var(--paper);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--rule) 35px,var(--rule) 36px);background-position:0 8px;padding:8px 14px 18px 44px;position:relative;font-family:var(--hand);font-size:1.45rem;line-height:36px}
+.paper:before{content:"";position:absolute;left:32px;top:0;bottom:0;width:2px;background:color-mix(in srgb,var(--bad) 45%,transparent)}
+.nl{min-height:36px;position:relative}
+.nl .ck{color:var(--ok);font-family:var(--ui);font-weight:700;font-size:1rem;margin-left:6px}
+.nl.strike .w{text-decoration:line-through;text-decoration-color:var(--bad);text-decoration-thickness:3px;color:var(--muted)}
+.why{display:block;font-family:var(--ui);font-size:.8rem;line-height:1.3;color:var(--bad);margin:-4px 0 4px}
+.fix{display:inline-block;border:2px solid var(--ok);border-radius:8px;padding:0 8px;color:var(--ok);line-height:32px;margin:2px 0}
+.fix small{font-family:var(--ui);font-size:.72rem;font-weight:700;margin-right:6px}
+.ansbox{display:inline-block;border:2px solid var(--ok);border-radius:6px;padding:0 6px;line-height:30px}
+.nbnote{padding:10px 14px;font-size:.85rem;color:var(--muted);border-top:1px solid var(--line)}
+/* quiz */
+.qz{padding:12px 14px;border-top:1px solid var(--line);display:grid;gap:8px}
+.qz:first-of-type{border-top:0}
+.qz .qq{font-weight:700}
+.qz .opts button{min-height:46px;font-size:.92rem}
+.qz .ex{font-size:.88rem;border-radius:12px;padding:8px 10px}
+.qz .ex[hidden]{display:none}
+.qz .ex.good{background:color-mix(in srgb,var(--ok) 14%,transparent)}.qz .ex.bad{background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.score{padding:10px 14px;font-weight:700;border-top:1px solid var(--line)}
+footer{color:var(--muted);font-size:.88rem;text-align:center}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>Friction with a pulling angle: your 5 kg box</h1>
+    <p class="sub">Tap Play or drag the red slider. Two puzzles will pause the video: pick the right next step to keep going. Then try the lab, the notebook page and the quiz below.</p>
+  </header>
+
+  <section class="card" aria-label="Lesson video">
+    <div class="screen">
+      <div class="pic"><svg id="fbd" viewBox="0 0 360 270" role="img" aria-label="Free body diagram of the box"></svg><div class="ro" id="ro"></div></div>
+      <div class="work">
+        <span class="chip" id="chip"></span>
+        <div class="txt" id="say"></div>
+        <div class="stage" id="stage"></div>
+        <div class="txt" id="note"></div>
+        <div class="pz" id="pz" hidden></div>
+      </div>
+    </div>
+    <div class="player">
+      <div class="scrub"><div class="ticks" id="ticks"></div><input type="range" id="sc" min="0" max="100" step="0.01" value="0" aria-label="Video position"></div>
+      <div class="pbar">
+        <button type="button" class="main" id="pp">Play</button>
+        <button type="button" id="spd" aria-label="Playback speed">1×</button>
+        <span class="chapname" id="cn"></span>
+        <span class="time" id="tm">0:00 / 0:00</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="hd"><h2>Chapters (tap to jump)</h2><p>Dashed rows are puzzles. You need to solve them to go past.</p></div>
+    <div class="chaps" id="chaps"></div>
+  </section>
+
+  <section class="card" id="lab">
+    <div class="hd"><h2>Explore lab</h2><p>Change the numbers and watch the arrows and readouts. Arrow lengths are roughly to scale (friction is drawn a bit longer when it is tiny).</p></div>
+    <div class="labwrap">
+      <div class="labpic"><svg id="labsvg" viewBox="0 0 360 270" role="img" aria-label="Free body diagram for the lab numbers"></svg><div class="ro" id="labro"></div></div>
+      <div class="ctrls">
+        <div class="sl"><label for="sF">Pull F</label><input type="range" id="sF" min="0" max="60" step="1" value="30"><b id="vF"></b></div>
+        <div class="sl"><label for="sT">Angle θ</label><input type="range" id="sT" min="0" max="80" step="1" value="30"><b id="vT"></b></div>
+        <div class="sl"><label for="sM">Mass m</label><input type="range" id="sM" min="1" max="20" step="0.5" value="5"><b id="vM"></b></div>
+        <div class="sl"><label for="sU">Grip μk</label><input type="range" id="sU" min="0" max="0.8" step="0.05" value="0.2"><b id="vU"></b></div>
+        <div class="status" id="labst"></div>
+        <div class="gal" id="gal"></div>
+        <button type="button" id="peekb">Peek: which angle gives the biggest acceleration?</button>
+        <div class="peek" id="peek" hidden>For your box (μk = 0.2), the best angle is about <b>11.3°</b> (where tan θ = μk = 0.2). Slide the angle to 11 and watch a go up to about 4.16 m/s². Pulling a little upward lowers friction more than it costs you forward pull, but only up to that angle.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="nb">
+    <div class="hd"><h2>Notebook page</h2><p>Your homework, line by line. The two red lines are the most common traps (not your writing). Send me a photo of your page and I will mark your real lines.</p></div>
+    <div class="paper">
+      <div class="nl"><span class="w">Take right = +, up = +</span><span class="ck">✓</span></div>
+      <div class="nl"><span class="w">F<sub>x</sub> = 30 cos 30° = 30 × 0.866 = 25.98 N</span><span class="ck">✓</span></div>
+      <div class="nl"><span class="w">F<sub>y</sub> = 30 sin 30° = 30 × 0.5 = 15 N</span><span class="ck">✓</span></div>
+      <div class="nl"><span class="w">W = mg = 5 × 9.8 = 49 N</span><span class="ck">✓</span></div>
+      <div class="nl strike"><span class="w">N = mg = 49 N</span><span class="why">✗ The rope lifts the box with 15 N, so the floor pushes less than 49 N.</span></div>
+      <div class="nl"><span class="fix"><small>write instead</small>N + 15 − 49 = 0, so N = 49 − 15 = 34 N</span></div>
+      <div class="nl"><span class="w">f = μ<sub>k</sub>N = 0.2 × 34 = 6.8 N</span><span class="ck">✓</span></div>
+      <div class="nl strike"><span class="w">ΣF<sub>x</sub> = 25.98 + 6.8</span><span class="why">✗ Friction points left. With right = +, it gets a minus.</span></div>
+      <div class="nl"><span class="fix"><small>write instead</small>ΣF<sub>x</sub> = 25.98 − 6.8 = 19.18 N</span></div>
+      <div class="nl"><span class="w">a = ΣF<sub>x</sub> ÷ m = 19.18 ÷ 5 = 3.836</span></div>
+      <div class="nl"><span class="w">a ≈ <span class="ansbox">3.84 m/s²</span></span><span class="ck">✓</span></div>
+    </div>
+    <div class="nbnote">Check: 5 × 3.836 = 19.18 ✓ and 34 + 15 − 49 = 0 ✓. Your a should be a bit less than 4 m/s² (a flat pull would give 4.04).</div>
+  </section>
+
+  <section class="card" id="quiz">
+    <div class="hd"><h2>Quick quiz: same skill, new numbers</h2><p>Use g = 9.8 m/s². Tap an answer to see why.</p></div>
+    <div id="qzlist"></div>
+    <div class="score" id="score">Score: 0 / 5</div>
+  </section>
+
+  <footer>Done? Send me a photo of your working and I will mark it up line by line.</footer>
+</div>
+
+<script>
+(function(){
+/* ---------- tokens ---------- */
+const t=(id,tex,c)=>({id,tex,c:c||''});
+const fr=(id,top,bot)=>({frac:true,id,top,bot});
+const BR={br:true};
+
+/* ---------- picture states ---------- */
+const ALL='PWNfac';
+const G=o=>Object.assign({F:30,th:30,m:5,mu:0.2,show:ALL,ro:[]},o);
+const R1=['Fx'],R2=['Fx','Fy'],R3=['Fx','Fy','W'],R4=['Fx','Fy','W','N'],R5=['Fx','Fy','W','N','f'],R6=['Fx','Fy','W','N','f','S'],R7=['Fx','Fy','W','N','f','S','a'];
+
+const L1=t('l1','\\text{rope: }30\\,\\text{N at }30^\\circ\\text{ up from the floor}','full');
+const L2=t('l2','\\text{weight: }W=mg\\text{, straight down}','full');
+const L3=t('l3','\\text{normal: }N\\text{, floor pushes straight up}','full');
+const L4=t('l4','\\text{friction: }f\\text{, backwards (left)}','full');
+const L5=t('l5','\\text{signs: right}=+,\\ \\text{up}=+','full c-tan');
+
+const CH=[
+ {name:'Your problem',frames:[
+  {row:[t('gm','m=5\\,\\text{kg}','gap'),t('gF','F=30\\,\\text{N}','gap'),t('gth','\\theta=30^\\circ','gap'),BR,t('gmu','\\mu_k=0.2','gap'),t('gg','g=9.8','gap'),BR,t('ga','a=\\;?','c-tan')],
+   say:`Your homework: a 5 kg box pulled by a rope, 30 N at 30° above the floor.`,
+   note:`μk = 0.2 is how grippy the floor is. We want a, the acceleration. Everything below is built from these numbers.`,hold:8,g:G({show:'P'})}
+ ]},
+ {name:'Draw the forces',frames:[
+  {clear:true,row:[L1],say:`First, draw every force on the box as an arrow.`,note:`You said free body diagrams trip you up, so we go slowly. Force 1: the rope, 30 N, tilted 30° up from the floor.`,hold:8,g:G({show:'P',hi:'P'})},
+  {row:[L1,L2],say:`Force 2: gravity pulls the box straight down.`,note:`Weight W = mg. It always points straight down, never tilted, even when the rope is.`,hold:7,g:G({show:'PW',grow:'W',hi:'W'})},
+  {row:[L1,L2,L3],say:`Force 3: the floor pushes straight up on the box.`,note:`This is the normal force N ("normal" means at 90° to the floor). Careful: N is <b>not</b> automatically mg. We will work it out.`,hold:8,g:G({show:'PWN',grow:'N',hi:'N'})},
+  {row:[L1,L2,L3,L4],say:`Force 4: friction, pointing against the sliding.`,note:`The box slides right, so friction points left. Friction always fights the motion. (Its arrow is drawn a bit longer than to scale so you can see it.)`,hold:7,g:G({show:'PWNf',grow:'f',hi:'f'})},
+  {row:[L1,L2,L3,L4,L5],say:`Now fix the signs: right is +, up is +.`,note:`Write this at the top of your page and never change it. Then any arrow pointing left or down gets a minus sign.`,hold:9,g:G({show:'PWNfa',hi:'axes'}),
+   pt:[{ids:['l5'],label:'your sign rule',side:'bottom'}]}
+ ]},
+ {name:'Split the rope force',frames:[
+  {clear:true,row:[t('Fx','F_x'),t('e1','='),t('c30','30\\cos 30^\\circ'),BR,t('Fy','F_y'),t('e2','='),t('s30','30\\sin 30^\\circ')],
+   say:`The rope pulls on a slant, so split it into a floor part and an up part.`,note:`Like a diagonal step: part of it moves you forward, part moves you up. The dashed blue arrows in the picture are the two parts.`,hold:9,g:G({grow:'c',hi:['Fx','Fy']}),
+   pt:[{ids:['Fx'],label:'floor part',side:'top'},{ids:['Fy'],label:'up part',side:'bottom',c:'var(--ln)'}]},
+  {row:[t('Fx','F_x'),t('e1','='),t('c30','30\\times 0.866'),BR,t('Fy','F_y'),t('e2','='),t('s30','30\\sin 30^\\circ')],
+   say:`cos 30° = 0.866`,note:`The angle is measured from the floor, so the floor part uses cos (the side next to the angle).`,hold:8,g:G({hi:'Fx'}),
+   pt:[{ids:['c30'],label:'cos 30° = 0.866',side:'top'}]},
+  {row:[t('Fx','F_x'),t('e1','='),t('c30','25.98\\,\\text{N}','c-ok'),BR,t('Fy','F_y'),t('e2','='),t('s30','30\\sin 30^\\circ')],
+   say:`30 × 0.866 = 25.98 N`,note:`Sense check: 25.98 is less than 30 ✓. A part can never be bigger than the whole rope force.`,hold:7,g:G({hi:'Fx',ro:R1,ok:'Fx'})},
+  {row:[t('Fx','F_x'),t('e1','='),t('c30','25.98\\,\\text{N}','c-ok'),BR,t('Fy','F_y'),t('e2','='),t('s30','30\\times 0.5')],
+   say:`sin 30° = 0.5`,note:`The up part uses sin (the side opposite the angle).`,hold:7,g:G({hi:'Fy',ro:R1}),
+   pt:[{ids:['s30'],label:'sin 30° = 0.5',side:'bottom',c:'var(--ln)'}]},
+  {row:[t('Fx','F_x'),t('e1','='),t('c30','25.98\\,\\text{N}','c-ok'),BR,t('Fy','F_y'),t('e2','='),t('s30','15\\,\\text{N}','c-ok')],
+   say:`30 × 0.5 = 15 N`,note:`So the rope also <b>lifts</b> the box with 15 N. Remember this 15: it is the key to the whole problem.`,hold:9,g:G({hi:'Fy',ro:R2,ok:'Fy'}),
+   pt:[{ids:['s30'],label:'the rope lifts 15 N',side:'bottom',c:'var(--ok)'}]}
+ ]},
+ {name:'Up and down: find N',frames:[
+  {clear:true,row:[t('W','W'),t('e1','='),t('mg','5\\times 9.8')],say:`Weight first: W = m × g = 5 × 9.8`,note:`g = 9.8 m/s² is how hard Earth pulls on each kilogram.`,hold:7,g:G({hi:'W',ro:R2})},
+  {row:[t('W','W'),t('e1','='),t('mg','49\\,\\text{N}','c-ok')],say:`5 × 9.8 = 49 N`,note:`That is the down arrow in the picture.`,hold:6,g:G({hi:'W',ro:R3,ok:'W'})},
+  {clear:true,row:[t('N','N'),t('p15','+'),t('15','15'),t('m49','-'),t('mg','49'),t('e1','='),t('z','0')],
+   say:`The box does not jump up or sink into the floor, so up and down forces cancel.`,note:`Up arrows get +: N and the rope's 15. The down arrow gets −: the weight, 49.`,hold:10,g:G({hi:['N','Fy','W'],ro:R3}),
+   pt:[{ids:['N','p15','15'],label:'up (+)',side:'top',c:'var(--ln)'},{ids:['m49','mg'],label:'down (−)',side:'bottom'}]},
+  {row:[t('N','N'),t('e1','='),t('mg','49'),t('p15','-'),t('15','15')],
+   say:`Move the 15 and the 49 to the other side. Their signs flip.`,note:`+15 on the left becomes −15 on the right. −49 on the left becomes +49 on the right.`,hold:9,g:G({hi:'N',ro:R3}),
+   pt:[{ids:['p15','15'],label:'+15 became −15',side:'top'}]},
+  {row:[t('N','N'),t('e1','='),t('mg','34\\,\\text{N}','c-ans')],
+   say:`49 − 15 = 34 N`,note:`⚠ Your trap: N = mg = 49 N only works when nothing else pulls up or down. Here the rope lifts 15 N, so the floor only pushes 34 N.`,hold:10,g:G({hi:'N',ro:R4,ok:'N',ghost:1}),
+   pt:[{ids:['mg'],label:'less than 49!',side:'top',c:'var(--ok)'}]}
+ ]},
+ {name:'Friction',frames:[
+  {clear:true,row:[t('f','f'),t('e1','='),t('mu','\\mu_k'),t('NN','N')],say:`Kinetic friction: f = μk × N`,note:`μk (the Greek letter "mu") is the grip of the floor. 0.2 means friction is 20% of the normal force.`,hold:8,g:G({hi:'f',ro:R4})},
+  {row:[t('f','f'),t('e1','='),t('mu','0.2'),t('x','\\times'),t('NN','34')],say:`Put in μk = 0.2 and N = 34 N.`,note:`Use the N we just found, 34, <b>not</b> 49. This is the line where most people slip.`,hold:9,g:G({hi:['f','N'],ro:R4}),
+   pt:[{ids:['NN'],label:'from step 4, not 49',side:'top'}]},
+  {row:[t('f','f'),t('e1','='),t('mu','6.8\\,\\text{N}','c-ok')],say:`0.2 × 34 = 6.8 N`,note:`If you used 49 by mistake you would get 0.2 × 49 = 9.8 N, which is too much friction.`,hold:8,g:G({hi:'f',ro:R5,ok:'f'})}
+ ]},
+ {name:'Along the floor: F = ma',frames:[
+  {clear:true,row:[t('S','\\Sigma F_x'),t('e1','='),t('a1','25.98'),t('m','-'),t('b1','6.8')],
+   say:`Add up the floor forces: right is +, left is −.`,note:`Σ (sigma) means "add them all up". Rope's floor part points right (+), friction points left (−). The 15 N is not here: it points up.`,hold:10,g:G({hi:['Fx','f'],ro:R5}),
+   pt:[{ids:['a1'],label:'rope, right (+)',side:'top',c:'var(--ln)'},{ids:['m','b1'],label:'friction, left (−)',side:'bottom'}]},
+  {row:[t('S','\\Sigma F_x'),t('e1','='),t('a1','19.18\\,\\text{N}','c-ok')],say:`25.98 − 6.8 = 19.18 N`,note:`This leftover push is what speeds the box up.`,hold:7,g:G({ro:R6})},
+  {clear:true,row:[t('A','a'),t('e1','='),fr('q',[t('S','\\Sigma F_x')],[t('mm','m')])],
+   say:`Newton's 2nd law: ΣF = m × a, so a = ΣF ÷ m`,note:`Like pushing carts: the same push speeds up a light cart more than a heavy one.`,hold:9,g:G({show:ALL+'A',grow:'A',ro:R6})},
+  {row:[t('A','a'),t('e1','='),fr('q',[t('S','19.18')],[t('mm','5')])],
+   say:`Put in ΣFx = 19.18 N and m = 5 kg.`,note:`Units: newtons ÷ kilograms = m/s², the unit of acceleration.`,hold:8,g:G({show:ALL+'A',ro:R6}),
+   pt:[{ids:['S'],label:'from the last step',side:'top'}]},
+  {row:[t('A','a'),t('e1','='),t('ans','3.836'),t('ap','\\approx'),t('ans2','3.84\\,\\text{m/s}^2','c-ans')],
+   say:`19.18 ÷ 5 = 3.836 ≈ 3.84 m/s²`,note:`It is positive, so the box speeds up to the right, the way you pull ✓`,hold:10,g:G({show:ALL+'A',ro:R7,ok:'A',slide:1})}
+ ]},
+ {name:'Check the answer',frames:[
+  {clear:true,row:[t('c1','5\\times 3.836'),t('e1','='),t('c2','19.18'),t('ck','\\ \\checkmark','c-ok')],
+   say:`Plug it back in: mass × acceleration should equal the net force.`,note:`5 × 3.836 = 19.18 ✓, and 25.98 − 6.8 = 19.18 ✓. They match.`,hold:9,g:G({show:ALL+'A',ro:R7})},
+  {clear:true,row:[t('n','34'),t('p','+'),t('q15','15'),t('mn','-'),t('w','49'),t('e1','='),t('z','0'),t('ck','\\ \\checkmark','c-ok')],
+   say:`Up and down check: 34 + 15 − 49 = 0 ✓`,note:`34 + 15 = 49, and 49 − 49 = 0. The box stays on the floor ✓`,hold:8,g:G({show:ALL+'A',hi:['N','Fy','W'],ro:R7})},
+  {clear:true,row:[t('fl','\\text{flat pull }(0^\\circ):\\ a=4.04\\,\\text{m/s}^2','full'),t('ou','\\text{your pull }(30^\\circ):\\ a=3.84\\,\\text{m/s}^2','full c-ans')],
+   say:`Sense check: a flat pull (0°) would give 4.04 m/s².`,note:`Tilting loses 30 − 25.98 = 4.02 N of forward pull but only saves 9.8 − 6.8 = 3 N of friction. So a bit less ✓`,hold:11,g:G({show:ALL+'A',ro:R7})}
+ ]},
+ {name:'Write it in your book',frames:[
+  {clear:true,row:[t('w1','\\text{Take right}=+,\\ \\text{up}=+','full'),t('w2','F_x=30\\cos30^\\circ=30\\times0.866=25.98\\,\\text{N}','full'),t('w3','F_y=30\\sin30^\\circ=30\\times0.5=15\\,\\text{N}','full'),t('w4','W=mg=5\\times9.8=49\\,\\text{N}','full')],
+   say:`Write it in your book (1 of 2)`,note:`First draw the box with all 4 arrows, like the picture, and write your sign rule.`,hold:12,g:G({show:ALL+'A',ro:R7})},
+  {clear:true,row:[t('w5','\\text{Up/down: }N+15-49=0','full'),t('w6','N=49-15=34\\,\\text{N}','full'),t('w7','f=\\mu_k N=0.2\\times34=6.8\\,\\text{N}','full'),t('w8','\\Sigma F_x=25.98-6.8=19.18\\,\\text{N}','full'),t('w9','a=19.18\\div5=3.84\\,\\text{m/s}^2','full c-ans')],
+   say:`Write it in your book (2 of 2)`,note:`Check: your a should be a bit less than 4 m/s². Then try the lab and the quiz below.`,hold:14,g:G({show:ALL+'A',ro:R7})}
+ ]}
+];
+
+/* ---------- puzzles (gates before chapter index `at`) ---------- */
+const PZ=[
+ {at:3,title:'Puzzle 1 · pick the next step',q:'How hard does the floor push up on the box (N)?',ctx:'We know: W = mg = 5 × 9.8 = 49 N down, rope lifts Fy = 15 N, floor part Fx = 25.98 N.',
+  opts:[
+   {txt:'N = mg = 49 N',hint:'Close, but the rope is helping to hold the box up with 15 N. Does the floor still need to push the full 49 N?'},
+   {txt:'N = 49 + 15 = 64 N',hint:'The rope pulls <b>up</b>, so it makes the floor\'s job easier, not harder. More or less than 49?'},
+   {txt:'N = 49 − 15 = 34 N',ok:1,msg:'Correct! Up forces (N and 15) balance the weight (49). Next chapter ▶'},
+   {txt:'N = 49 − 25.98 = 23.02 N',hint:'25.98 N is the floor part (cos). Which part of the rope pulls <b>up</b>?'}]},
+ {at:5,title:'Puzzle 2 · pick the next step',q:'Net force along the floor (right = +)?',ctx:'We know: Fx = 25.98 N right, friction f = 6.8 N left, Fy = 15 N up.',
+  opts:[
+   {txt:'25.98 + 6.8',hint:'Friction points <b>left</b>. With right = +, what sign does a left arrow get?'},
+   {txt:'25.98 − 6.8',ok:1,msg:'Correct! Rope\'s floor part (+) minus friction (−). Next chapter ▶'},
+   {txt:'30 − 6.8',hint:'Only part of the 30 N pulls along the floor. Which part did we find in step 3?'},
+   {txt:'25.98 − 6.8 − 15',hint:'The 15 N points up, not sideways. It was already used to find N, so it is not part of the floor sum.'}]}
+];
+
+/* ---------- timeline ---------- */
+const TR=2.0;
+const F=[];CH.forEach((c,ci)=>c.frames.forEach(f=>{f.ch=ci;F.push(f)}));
+let total=0;F.forEach((f,k)=>{f.tr=k?TR:0;f.start=total;f.dur=f.tr+f.hold;total+=f.dur});
+CH.forEach(c=>c.start=c.frames[0].start);
+PZ.forEach(z=>{z.t=CH[z.at].start;z.done=false});
+const $=id=>document.getElementById(id);
+const stage=$('stage'),sayEl=$('say'),noteEl=$('note'),sc=$('sc'),pzEl=$('pz');
+sc.max=total.toFixed(2);
+
+/* MathJax, with a readable fallback if it cannot load (offline phone) */
+function plain(tex){return tex.replace(/\\text\{([^}]*)\}/g,'$1').replace(/\\(cos|sin)\s*/g,'$1 ').replace(/\^\\circ/g,'°').replace(/\\times/g,' × ').replace(/\\approx/g,' ≈ ').replace(/\\Sigma\s*/g,'Σ').replace(/\\mu/g,'μ').replace(/\\theta/g,'θ').replace(/\\checkmark/g,'✓').replace(/\\div/g,' ÷ ').replace(/\\(,|;|quad| )/g,' ').replace(/\^2/g,'²').replace(/_([a-zA-Z])/g,'<sub>$1</sub>').replace(/-/g,'−').replace(/[{}]/g,'')}
+const mj=tex=>{if(window.__mj)return MathJax.tex2svg(tex,{display:false});const s=document.createElement('span');s.innerHTML=plain(tex);return s};
+
+let layers=[],vis=[],pos=[],sayL=[],noteL=[];
+function build(){
+  stage.innerHTML='';sayEl.innerHTML='';noteEl.innerHTML='';layers=[];vis=[];sayL=[];noteL=[];
+  F.forEach((f,k)=>{
+    const ly=document.createElement('div');ly.className='layer';const row=document.createElement('div');row.className='row';ly.appendChild(row);
+    const vk={};
+    const addTok=(tk,parent)=>{const s=document.createElement('span');s.className='tok '+tk.c;s.dataset.id=tk.id;const m=mj(tk.tex);s.appendChild(m);parent.appendChild(s);
+      const v=document.createElement('span');v.className='vis '+tk.c;v.appendChild(m.cloneNode(true));const st=document.createElement('span');st.className='stk';v.appendChild(st);v.style.opacity=0;v.style.visibility='hidden';stage.appendChild(v);vk[tk.id]={el:v,stk:st,tex:tk.tex}};
+    f.row.forEach(it=>{
+      if(it.br){const z=document.createElement('span');z.className='brk';row.appendChild(z);return}
+      if(it.frac){const w=document.createElement('span');w.className='fr';const n=document.createElement('span');n.className='num';const b=document.createElement('span');b.className='tok bar';b.dataset.id=it.id+'_bar';const d=document.createElement('span');d.className='den';
+        w.append(n,b,d);row.appendChild(w);it.top.forEach(tk=>addTok(tk,n));it.bot.forEach(tk=>addTok(tk,d));
+        const v=document.createElement('span');v.className='vis barv';const st=document.createElement('span');st.className='stk';v.appendChild(st);v.style.opacity=0;v.style.visibility='hidden';stage.appendChild(v);vk[it.id+'_bar']={el:v,stk:st,tex:'bar',bar:true};
+      }else addTok(it,row)});
+    stage.appendChild(ly);layers.push(ly);vis.push(vk);
+    const a=document.createElement('div');a.className='tl';a.innerHTML='<span>'+f.say+'</span>';sayEl.appendChild(a);sayL.push(a);
+    const b=document.createElement('div');b.className='tl';b.innerHTML='<span>'+f.note+'</span>';noteEl.appendChild(b);noteL.push(b);
+  });
+  const ov=document.createElementNS('http://www.w3.org/2000/svg','svg');ov.id='ov';stage.appendChild(ov);
+  measure();
+}
+function measure(){pos=layers.map(ly=>{const m={};ly.querySelectorAll('.tok').forEach(s=>{m[s.dataset.id]={x:s.offsetLeft+(s.offsetParent&&s.offsetParent!==ly?offX(s,ly):0),y:s.offsetTop+(s.offsetParent&&s.offsetParent!==ly?offY(s,ly):0),w:s.offsetWidth,h:s.offsetHeight}});return m});
+  vis.forEach((vk,k)=>{for(const id in vk){const v=vk[id];if(v.el.classList.contains('full')&&pos[k][id])v.el.style.width=pos[k][id].w+'px'}})}
+/* offsets relative to the layer, robust to nested containers */
+function offX(el,root){let x=0,e=el;while(e&&e!==root){x+=e.offsetLeft;e=e.offsetParent}return x-el.offsetLeft}
+function offY(el,root){let y=0,e=el;while(e&&e!==root){y+=e.offsetTop;e=e.offsetParent}return y-el.offsetTop}
+const clamp=v=>Math.max(0,Math.min(1,v)),ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2,lerp=(a,b,p)=>a+(b-a)*p;
+function place(v,x,y,o,s,w){v.el.style.visibility=o>0.01?'visible':'hidden';v.el.style.opacity=o;v.el.style.transform=`translate(${x}px,${y}px) scale(${s})`;if(v.bar&&w!==undefined)v.el.style.width=w+'px'}
+let shown=new Set();
+function fadeText(arr,k,p,same){arr.forEach((el,i)=>{let o=0;if(i===k)o=(p>=1||same)?1:clamp((p-0.5)/0.5);else if(i===k-1&&p<1&&!same)o=1-clamp(p/0.5);el.style.opacity=o;el.style.visibility=o>0.01?'visible':'hidden'})}
+function render(T){
+  let k=0;while(k<F.length-1&&F[k+1].start<=T)k++;
+  const f=F[k],local=T-f.start,p=f.tr?clamp(local/f.tr):1,ep=ease(p);
+  const now=new Set();
+  if(p<1&&k>0){
+    const A=vis[k-1],B=vis[k],PA=pos[k-1],PB=pos[k];
+    for(const id in A){const a=A[id];now.add(a.el);
+      if(B[id]){
+        if(a.bar){place(a,lerp(PA[id].x,PB[id].x,ep),lerp(PA[id].y,PB[id].y,ep),1,1,lerp(PA[id].w,PB[id].w,ep));continue}
+        const same=B[id].tex===a.tex;const x=lerp(PA[id].x,PB[id].x+(PB[id].w-PA[id].w)/2,ep),y=lerp(PA[id].y,PB[id].y+(PB[id].h-PA[id].h)/2,ep);place(a,x,y,same?1:1-ep,1);a.stk.style.transform='scaleX(0) rotate(-8deg)'}
+      else if(f.clear){place(a,PA[id].x,PA[id].y,1-clamp(p/0.45),1,PA[id].w);a.stk.style.transform='scaleX(0) rotate(-8deg)'}
+      else{place(a,PA[id].x,PA[id].y,1-clamp((p-0.45)/0.4),1,PA[id].w);a.stk.style.transform=a.bar?'scaleX(0)':`scaleX(${clamp(p/0.45)}) rotate(-8deg)`}}
+    for(const id in B){const b=B[id];now.add(b.el);b.stk.style.transform='scaleX(0) rotate(-8deg)';
+      if(A[id]){if(b.bar){b.el.style.visibility='hidden';b.el.style.opacity=0;now.delete(b.el);continue}
+        const same=A[id].tex===b.tex;const x=lerp(PA[id].x-(PB[id].w-PA[id].w)/2,PB[id].x,ep),y=lerp(PA[id].y-(PB[id].h-PA[id].h)/2,PB[id].y,ep);place(b,x,y,same?0:ep,1)}
+      else{const q=clamp((p-0.45)/0.55);place(b,PB[id].x,PB[id].y,q,0.6+0.4*q,PB[id].w)}}
+  }else{const B=vis[k],PB=pos[k];for(const id in B){const b=B[id];now.add(b.el);b.stk.style.transform='scaleX(0) rotate(-8deg)';place(b,PB[id].x,PB[id].y,1,1,PB[id].w)}}
+  shown.forEach(el=>{if(!now.has(el)){el.style.visibility='hidden';el.style.opacity=0}});shown=now;
+  drawPointers(k,p);
+  const prev=k>0?F[k-1]:null;
+  fadeText(sayL,k,p,prev&&prev.say===f.say);fadeText(noteL,k,p,prev&&prev.note===f.note);
+  const g=Object.assign({},f.g);g.gp=clamp((local-f.tr)/1.2);if(g.slide)g.slide=14*ease(clamp((local-f.tr)/(f.hold*0.8)));
+  drawScene($('fbd'),g);$('ro').innerHTML=roVideo(g);
+  const ci=f.ch;$('cn').textContent=CH[ci].name;$('chip').textContent='Step '+(ci+1)+': '+CH[ci].name;
+  document.querySelectorAll('.chaps button[data-ch]').forEach(b=>b.classList.toggle('on',+b.dataset.ch===ci));
+  $('tm').textContent=fmt(T)+' / '+fmt(total);
+}
+
+/* ---------- pointers ---------- */
+function boxOf(P,ids){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;ids.forEach(id=>{const b=P[id];if(!b)return;x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h)});return {x:x0-4,y:y0-3,w:x1-x0+8,h:y1-y0+6,cx:(x0+x1)/2}}
+function ptSVG(f,P,al){
+  if(!f||!f.pt||al<=0.01)return '';
+  const W=stage.clientWidth,H=stage.clientHeight;let o=`<g opacity="${al}">`;
+  f.pt.forEach(q=>{
+    const c=q.c||'var(--tan)';
+    if(q.ids){const b=boxOf(P,q.ids);
+      o+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8" fill="${c}" fill-opacity=".14" stroke="${c}" stroke-width="2.5"/>`;
+      const top=(q.side||'top')==='top',lx=Math.max(70,Math.min(W-70,b.cx+(q.dx||0))),ly=top?14:H-6;
+      const y1=top?ly+6:ly-16,y2=top?b.y-3:b.y+b.h+3;
+      o+=`<path d="M${lx} ${y1} C ${lx} ${(y1+y2)/2}, ${b.cx} ${(y1+y2)/2}, ${b.cx} ${y2}" fill="none" stroke="${c}" stroke-width="2.5"/>`;
+      const dir=top?1:-1;o+=`<path d="M${b.cx-5} ${y2-7*dir} L${b.cx} ${y2} L${b.cx+5} ${y2-7*dir}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+      o+=`<text x="${lx}" y="${ly}" text-anchor="middle" font-size="13" font-weight="700" fill="${c}" font-family="var(--ui)">${q.label||''}</text>`}
+  });
+  return o+'</g>';
+}
+function drawPointers(k,p){
+  const ov=$('ov');if(!ov)return;let o='';
+  if(p<1&&k>0)o+=ptSVG(F[k-1],pos[k-1],1-Math.min(1,p/0.3));
+  o+=ptSVG(F[k],pos[k],p<1?Math.max(0,(p-0.7)/0.3):1);
+  ov.innerHTML=o;
+}
+const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const n2=v=>String(Number(v.toFixed(2)));
+
+/* ---------- physics + free body diagram ---------- */
+function phys(o){const th=o.th*Math.PI/180,W=o.m*9.8,Fx=o.F*Math.cos(th),Fy=o.F*Math.sin(th),lift=Fy>=W,N=Math.max(0,W-Fy),fk=o.mu*N,slides=Fx>fk+1e-9,f=slides?fk:Fx,net=slides?Fx-fk:0;return {W,Fx,Fy,N,fk,f,net,a:net/o.m,slides,lift}}
+function arr(x1,y1,x2,y2,c,w,dash,op){const L=Math.hypot(x2-x1,y2-y1);if(L<3)return '';const ux=(x2-x1)/L,uy=(y2-y1)/L,h=Math.min(10,L*.6),hw=h*.55,bx=x2-ux*h,by=y2-uy*h;
+  return `<g opacity="${op==null?1:op}"><line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${(x2-ux*h*.7).toFixed(1)}" y2="${(y2-uy*h*.7).toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${dash?'stroke-dasharray="6 4"':''}/><polygon points="${x2.toFixed(1)},${y2.toFixed(1)} ${(bx-uy*hw).toFixed(1)},${(by+ux*hw).toFixed(1)} ${(bx+uy*hw).toFixed(1)},${(by-ux*hw).toFixed(1)}" fill="${c}"/></g>`}
+const tx=(x,y,s,c,a,sz)=>`<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${a||'start'}" font-size="${sz||12}" font-weight="700" fill="${c}" font-family="var(--ui)" paint-order="stroke" stroke="var(--scr)" stroke-width="3" stroke-linejoin="round">${s}</text>`;
+function drawScene(svg,o){
+  const s=phys(o),sh=o.show||'',has=c=>sh.includes(c),hi=[].concat(o.hi||[]),isHi=n=>hi.includes(n);
+  const k=Math.min(2.4,118/Math.max(s.W,o.F,1));const gp=o.gp==null?1:o.gp,gr=n=>o.grow===n?ease(gp):1;
+  /* box 90 x 60 sitting on the floor; weight and normal start at its centre, the rope at its right face */
+  const BW=90,BH=60,FL=170,OX=145,OY=FL-BH/2,RX=OX+BW/2,BT=FL-BH;
+  const len=v=>v>0.01?Math.max(28,k*v):0;   /* small arrows are drawn at least 28 px long so they stay visible */
+  const col=n=>isHi(n)?'var(--tan)':((n==='Fx'||n==='Fy')?'var(--ln)':'var(--fg)'),sw=n=>isHi(n)?4:2.8,lc=n=>o.ok===n?'var(--ok)':col(n);
+  const kn=o.ro||null,known=key=>!kn||kn.includes(key);const lab=o.lab||{};
+  const sub=(b,x)=>b+'<tspan dy="3" font-size="10">'+x+'</tspan><tspan dy="-3"> ';
+  let out='';
+  for(let x=14;x<352;x+=14)out+=`<line x1="${x}" y1="${FL+1}" x2="${x-8}" y2="${FL+9}" stroke="var(--line)" stroke-width="1.5"/>`;
+  out+=`<line x1="6" y1="${FL}" x2="354" y2="${FL}" stroke="var(--muted)" stroke-width="2"/>`;
+  if(has('a')){const c=isHi('axes')?'var(--tan)':'var(--muted)',w=isHi('axes')?3.2:2;out+=arr(18,52,58,52,c,w)+arr(18,52,18,14,c,w)+tx(62,56,'+x (right)',c,'start',12)+tx(25,19,'+y (up)',c,'start',12)}
+  const dx=o.slide||0;let gq=`<g transform="translate(${dx.toFixed(1)},0)">`;
+  gq+=`<rect x="${OX-BW/2}" y="${BT}" width="${BW}" height="${BH}" rx="5" fill="var(--panel)" stroke="var(--muted)" stroke-width="1.6"/>`+tx(OX-9,OY+18,n2(o.m)+' kg','var(--muted)','end',13);
+  if(o.ghost){const L=k*s.W;gq+=arr(OX-16,OY,OX-16,OY-L,'var(--bad)',2,true,.7)+tx(OX-22,OY-L*0.45,'not 49','var(--bad)','end',12)}
+  if(has('W')){const L=len(s.W)*gr('W');gq+=arr(OX,OY,OX,OY+L,col('W'),sw('W'))+tx(OX+9,OY+L-4,lab.W||(known('W')?'W = '+n2(s.W)+' N':'W = mg'),lc('W'),'start',13)}
+  if(has('N')&&s.N>0.01){const L=len(s.N)*gr('N');gq+=arr(OX,OY,OX,OY-L,col('N'),sw('N'))+tx(OX+9,OY-L+12,lab.N||(known('N')?'N = '+n2(s.N)+' N':'N = ?'),lc('N'),'start',13)}
+  if(has('f')&&s.f>0.01){const L=Math.max(34,k*s.f)*gr('f'),x0=OX-BW/2,y0=FL-7;gq+=arr(x0,y0,x0-L,y0,col('f'),sw('f'))+tx(x0-9,y0-11,lab.f||(known('f')?'f = '+n2(s.f)+' N':'f = ?'),lc('f'),'end',13)}
+  if(has('P')&&o.F>0){const th=o.th*Math.PI/180,L=len(o.F)*gr('P'),ex=RX+L*Math.cos(th),ey=OY-L*Math.sin(th);
+    if(has('c')){const g2=gr('c'),Lx=L*Math.cos(th),Ly=L*Math.sin(th);gq+=arr(RX,OY,RX+Lx*g2,OY,col('Fx'),sw('Fx')-0.4,true);if(Ly>3)gq+=arr(ex,OY,ex,OY-Ly*g2,col('Fy'),sw('Fy')-0.4,true);
+      if(g2>0.9){gq+=tx(RX+6,OY+19,lab.Fx||(sub('F','x')+(known('Fx')?'= '+n2(s.Fx)+' N':'')+'</tspan>'),lc('Fx'),'start',13);if(Ly>3)gq+=tx(ex+7,OY-Math.max(Ly/2,8)+5,lab.Fy||(sub('F','y')+(known('Fy')?'= '+n2(s.Fy)+' N':'')+'</tspan>'),lc('Fy'),'start',13)}}
+    gq+=arr(RX,OY,ex,ey,col('P'),sw('P'));if(gr('P')>0.3)gq+=tx(ex+7,ey-7,lab.P||(n2(o.F)+' N'),lc('P'),'start',13);
+    if(o.th>=6&&gr('P')>0.5&&L*Math.cos(th)>54){const r=24;   /* skip the angle mark when the rope arrow is too short to hold it */gq+=`<path d="M${RX+r} ${OY} A ${r} ${r} 0 0 0 ${(RX+r*Math.cos(th)).toFixed(1)} ${(OY-r*Math.sin(th)).toFixed(1)}" fill="none" stroke="var(--muted)" stroke-width="1.5"/>`+tx(RX+r+5,OY-4,o.th+'°','var(--muted)','start',11)}}
+  if(has('A')){const L=Math.max(28,Math.min(70,s.a*14))*gr('A'),c=known('a')?'var(--ok)':'var(--muted)',ax=226;if(s.slides){gq+=arr(ax,46,ax+L,46,c,3)+tx(ax,33,known('a')?'a = '+n2(s.a)+' m/s²':'a = ?',c,'start',13)}else gq+=tx(ax,40,'a = 0 (stays put)','var(--muted)','start',13)}
+  gq+='</g>';
+  out+=gq+tx(14,FL+28,s.lift?'lifts off!':(s.slides?'sliding →':'not sliding'),'var(--muted)','start',12);
+  svg.innerHTML=out;declutter(svg);
+}
+/* safety net for odd lab numbers: if a label would touch one already drawn, nudge it up or down, else hide it */
+function declutter(svg){
+  const hit=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>0&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>0;
+  const box=t=>{const r=t.getBoundingClientRect();return {left:r.left-2,right:r.right+2,top:r.top-1,bottom:r.bottom+1}};
+  const u=360/(svg.getBoundingClientRect().width||360),placed=[];
+  svg.querySelectorAll('text').forEach(t=>{let r=box(t);if(!placed.some(p=>hit(p,r))){placed.push(r);return}
+    const y0=+t.getAttribute('y');for(const d of [-14,14,-28,28]){t.setAttribute('y',(y0+d*u).toFixed(1));r=box(t);if(!placed.some(p=>hit(p,r))){placed.push(r);return}}
+    t.setAttribute('y',y0);t.setAttribute('opacity',0)});
+}
+function roVideo(g){const s=phys(g),kn=g.ro||[],row=(key,html,val)=>kn.includes(key)?`<div class="${g.ok===key?'new':''}">${html} = ${val}</div>`:`<div class="q">${html} = ?</div>`;
+  return row('Fx','F<sub>x</sub>',n2(s.Fx)+' N')+row('Fy','F<sub>y</sub>',n2(s.Fy)+' N')+row('W','W',n2(s.W)+' N')+row('N','N',n2(s.N)+' N')+row('f','f',n2(s.f)+' N')+row('S','ΣF<sub>x</sub>',n2(s.net)+' N')+row('a','a',n2(s.a)+' m/s²')}
+
+/* ---------- puzzles ---------- */
+let pzOpen=null;
+function blockAt(T){for(const z of PZ){if(!z.done&&T>z.t-0.0005)return z}return null}
+function showPz(z){if(pzOpen===z)return;pzOpen=z;
+  pzEl.innerHTML=`<span class="chip" style="margin:0;align-self:center">${z.title}</span><div class="pq">${z.q}</div><div class="pc">${z.ctx}</div><div class="opts">${z.opts.map((o,i)=>`<button type="button" class="opt" data-i="${i}">${o.txt}</button>`).join('')}</div><div class="msg" id="pzmsg">Tap the step you would write next.</div>`;
+  pzEl.hidden=false;
+  pzEl.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const o=z.opts[+b.dataset.i],m=$('pzmsg');
+    if(o.ok){b.classList.add('good');pzEl.querySelectorAll('.opt').forEach(x=>x.disabled=true);m.className='msg good';m.innerHTML=`<span>${o.msg}</span>`;
+      const nx=document.createElement('button');nx.type='button';nx.className='main';nx.textContent='Next chapter ▶';nx.style.alignSelf='center';
+      nx.onclick=()=>{z.done=true;hidePz();T=z.t;sc.value=T;render(T);setPlay(true)};pzEl.appendChild(nx);nx.focus()}
+    else{b.classList.add('bad');b.disabled=true;m.className='msg bad';m.innerHTML=`<span>Not quite. <b>Hint:</b> ${o.hint}</span>`}})}
+function hidePz(){pzOpen=null;pzEl.hidden=true;pzEl.innerHTML=''}
+
+/* ---------- player ---------- */
+let T=0,playing=false,last=0,speed=1;const speeds=[0.5,0.75,1,1.5];
+const pp=$('pp');
+function setPlay(v){playing=v;pp.textContent=v?'Pause':(T>=total-0.01?'Replay':'Play');if(v){last=0;requestAnimationFrame(tick)}}
+function seek(v){const z=blockAt(v);if(z){v=z.t-0.001;showPz(z)}else if(pzOpen)hidePz();T=Math.max(0,Math.min(total,v));sc.value=T;render(T)}
+function tick(ts){if(!playing)return;if(!last)last=ts;let nt=T+(ts-last)/1000*speed;last=ts;
+  const z=blockAt(nt);if(z){T=z.t-0.001;sc.value=T;render(T);setPlay(false);showPz(z);return}
+  T=nt;if(T>=total){T=total;sc.value=T;render(T);setPlay(false);return}sc.value=T;render(T);requestAnimationFrame(tick)}
+pp.onclick=()=>{if(!playing&&T>=total-0.01){T=0;hidePz()}const z=blockAt(T+0.01);if(!playing&&z&&T>=z.t-0.01){showPz(z);return}setPlay(!playing)};
+$('spd').onclick=e=>{speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];e.target.textContent=speed+'×'};
+sc.addEventListener('input',()=>{seek(+sc.value);if(!playing)pp.textContent=T>=total-0.01?'Replay':'Play'});
+const ticks=$('ticks'),chaps=$('chaps');
+CH.forEach((c,i)=>{if(i){const m=document.createElement('i');m.style.left=(c.start/total*100)+'%';ticks.appendChild(m)}
+  const z=PZ.find(q=>q.at===i);
+  if(z){const m=document.createElement('i');m.className='pzt';m.style.left=(z.t/total*100)+'%';ticks.appendChild(m);
+    const b=document.createElement('button');b.type='button';b.className='pzb';b.innerHTML=`<b>◆</b><span>${z.title.split(' ·')[0]}: ${z.q}</span>`;b.onclick=()=>{setPlay(false);seek(z.t-0.001);if(!z.done)showPz(z)};chaps.appendChild(b)}
+  const b=document.createElement('button');b.type='button';b.dataset.ch=i;b.innerHTML=`<b>${fmt(c.start)}</b><span>${i+1}. ${c.name}</span>`;b.onclick=()=>{seek(c.start+(i?TR:0))};chaps.appendChild(b)});
+window.addEventListener('resize',()=>{measure();render(T);drawLab()});
+/* Build straight away with plain-text maths so the first frame is never blank,
+   then rebuild once with MathJax when it arrives (it can take a few seconds or never come). */
+let mjBuilt=false;
+function boot(){if(mjBuilt)return;if(window.__mj)mjBuilt=true;build();render(T);requestAnimationFrame(()=>{measure();render(T)})}
+window.__boot=boot;boot();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{measure();render(T)});
+
+/* ---------- explore lab ---------- */
+const sl={F:$('sF'),th:$('sT'),m:$('sM'),mu:$('sU')};
+function drawLab(){const o={F:+sl.F.value,th:+sl.th.value,m:+sl.m.value,mu:+sl.mu.value,show:'PWNfacA'};const s=phys(o);
+  $('vF').textContent=o.F+' N';$('vT').textContent=o.th+'°';$('vM').textContent=o.m+' kg';$('vU').textContent=o.mu.toFixed(2);
+  drawScene($('labsvg'),o);
+  $('labro').innerHTML=`<div>F<sub>x</sub> = ${n2(s.Fx)} N</div><div>F<sub>y</sub> = ${n2(s.Fy)} N</div><div>W = ${n2(s.W)} N</div><div>N = ${n2(s.N)} N</div><div>f = ${n2(s.f)} N</div><div>ΣF<sub>x</sub> = ${n2(s.net)} N</div><div class="new">a = ${n2(s.a)} m/s²</div>`;
+  const st=$('labst');
+  if(s.lift){st.className='status warn';st.innerHTML=`The rope's up part (${n2(s.Fy)} N) is bigger than the weight (${n2(s.W)} N): the box lifts off the floor, so N = 0 and this floor model stops working.`}
+  else if(!s.slides){st.className='status warn';st.innerHTML=`Forward pull F<sub>x</sub> = ${n2(s.Fx)} N is not more than μ<sub>k</sub>N = ${n2(s.fk)} N, so the box does not slide (a = 0). Friction just matches the pull.`}
+  else{st.className='status';st.innerHTML=`N = ${n2(s.W)} − ${n2(s.Fy)} = ${n2(s.N)} N, f = ${o.mu.toFixed(2)} × ${n2(s.N)} = ${n2(s.f)} N, a = (${n2(s.Fx)} − ${n2(s.f)}) ÷ ${o.m} = <b>${n2(s.a)} m/s²</b>`}}
+Object.values(sl).forEach(i=>i.addEventListener('input',drawLab));
+const GAL=[['Your homework',30,30,5,0.2],['Flat pull 0°',30,0,5,0.2],['Steep pull 60°',30,60,5,0.2],['Heavy box 20 kg',30,30,20,0.2],['Icy floor',30,30,5,0.05],['Lifts off',60,80,5,0.2]];
+GAL.forEach(g=>{const b=document.createElement('button');b.type='button';b.textContent=g[0];b.onclick=()=>{sl.F.value=g[1];sl.th.value=g[2];sl.m.value=g[3];sl.mu.value=g[4];drawLab()};$('gal').appendChild(b)});
+$('peekb').onclick=()=>{const p=$('peek');p.hidden=!p.hidden};
+drawLab();
+
+/* ---------- quiz ---------- */
+const QZ=[
+ {q:'A 10 kg crate is pulled with 50 N at an angle where sin θ = 0.6 and cos θ = 0.8. What is the normal force N?',
+  o:['98 N','68 N','128 N','58 N'],a:1,ex:'W = 10 × 9.8 = 98 N. Rope lifts 50 × 0.6 = 30 N. N = 98 − 30 = 68 N. (98 N forgets the rope; 128 N adds it; 58 N used the cos part, 50 × 0.8 = 40.)'},
+ {q:'Same crate, μk = 0.3. What is the friction force?',
+  o:['29.4 N','9 N','20.4 N','12 N'],a:2,ex:'f = μk × N = 0.3 × 68 = 20.4 N. (29.4 N comes from using N = 98, the same trap as N = mg.)'},
+ {q:'Same crate. What is its acceleration?',
+  o:['1.06 m/s²','1.96 m/s²','6.04 m/s²','2.96 m/s²'],a:1,ex:'Fx = 50 × 0.8 = 40 N. ΣFx = 40 − 20.4 = 19.6 N. a = 19.6 ÷ 10 = 1.96 m/s². (1.06 used N = 98; 6.04 added friction; 2.96 used the full 50 N.)'},
+ {q:'You keep pulling with 30 N but make the rope steeper (bigger angle). What happens to N?',
+  o:['N gets bigger','N stays 49 N','N gets smaller','N becomes negative right away'],a:2,ex:'Steeper rope means a bigger up part (F sin θ), so the floor has to push less: N = mg − F sin θ gets smaller. Try it in the lab.'},
+ {q:'Now you <b>push</b> the 5 kg box with 30 N, aimed 30° <b>below</b> the horizontal (like pushing a cart handle down). What is N?',
+  o:['34 N','49 N','64 N','74 N'],a:2,ex:'Now the up/down part of your push points <b>down</b>, so it presses the box into the floor: N = 49 + 15 = 64 N. Sign check: down = −, so N − 49 − 15 = 0.'}
+];
+let score=0;const ql=$('qzlist');
+QZ.forEach((q,qi)=>{const d=document.createElement('div');d.className='qz';d.innerHTML=`<div class="qq">${qi+1}. ${q.q}</div><div class="opts">${q.o.map((o,i)=>`<button type="button" data-i="${i}">${o}</button>`).join('')}</div><div class="ex" hidden></div>`;
+  const ex=d.querySelector('.ex');let done=false;
+  d.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(done)return;done=true;const i=+b.dataset.i,ok=i===q.a;
+    d.querySelectorAll('button').forEach((x,j)=>{x.disabled=true;if(j===q.a)x.classList.add('opt','good');else if(j===i)x.classList.add('opt','bad')});
+    if(ok)score++;ex.hidden=false;ex.className='ex '+(ok?'good':'bad');ex.innerHTML=(ok?'<b>Right.</b> ':'<b>Not quite.</b> ')+q.ex;$('score').textContent=`Score: ${score} / ${QZ.length}`});
+  ql.appendChild(d)});
+})();
+</script>
+</body>
+</html>

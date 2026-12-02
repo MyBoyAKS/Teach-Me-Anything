@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Continue in a C loop</title>
+<style>
+:root{
+  --bg:#eef0f6;--card:#fff;--scr:#fbfcff;--fg:#1d2433;--muted:#5d6678;--line:#d9dde8;--grid:#e8ebf2;--panel:#f3f5fb;
+  --ln:#2563eb;--tan:#e07a00;--ok:#15803d;--bad:#c62828;--bar:#d0263f;--chip:#eceffa;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,"Courier New",monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0e1118;--card:#181d2a;--scr:#131826;--fg:#e8ebf3;--muted:#a3abbd;--line:#2c3344;--grid:#222838;--panel:#1d2333;
+  --ln:#6ea0ff;--tan:#ffa94d;--ok:#4ade80;--bad:#ff6b6b;--bar:#ff5c7a;--chip:#232a3d;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e1118;--card:#181d2a;--scr:#131826;--fg:#e8ebf3;--muted:#a3abbd;--line:#2c3344;--grid:#222838;--panel:#1d2333;
+  --ln:#6ea0ff;--tan:#ffa94d;--ok:#4ade80;--bad:#ff6b6b;--bar:#ff5c7a;--chip:#232a3d;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--ui);font-size:15px;line-height:1.45}
+code{font-family:var(--mono);font-size:.92em;background:color-mix(in srgb,var(--fg) 8%,transparent);border-radius:5px;padding:0 3px}
+.app{max-width:640px;margin:0 auto;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px}
+h1{font-size:1.2rem;margin:0;text-wrap:balance}.sub{color:var(--muted);margin:2px 0 0;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:clip}
+.screen{background:var(--scr);position:relative;padding:10px 0 0}
+.chip{display:inline-block;margin:0 12px;font-size:.75rem;font-weight:700;color:var(--muted);background:var(--chip);border-radius:999px;padding:3px 10px}
+.txt{position:relative;margin:0 14px}
+.txt .tl{position:absolute;inset:0;display:grid;place-items:center;text-align:center;opacity:0;visibility:hidden}
+#say{height:64px;font-weight:700;font-size:1rem}
+#note{height:72px;font-size:.88rem;color:var(--muted)}
+#note .tl{background:color-mix(in srgb,var(--tan) 9%,transparent);border-radius:12px;padding:4px 10px}
+/* code panel: the real program, with highlight boxes and jump arrows drawn on top */
+.code{position:relative;margin:4px 12px 0;padding:22px 12px 24px 28px;background:var(--panel);border:1px solid var(--line);border-radius:12px;font-family:var(--mono);font-size:12.5px;line-height:1.75;white-space:pre;overflow:hidden}
+.code .ln{position:relative;z-index:1}
+#cov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:2}
+/* stage: the moving working, one token per piece */
+.stage{position:relative;height:160px;overflow:hidden;font-family:var(--mono);font-size:clamp(16px,4.8vw,21px)}
+.layer{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:6px 10px;visibility:hidden;pointer-events:none}
+.layer .row{width:100%;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 6px}
+.layer .row>.brk{flex-basis:100%;height:0}
+.tok{display:inline-flex;align-items:center;padding:2px 3px;border-radius:8px;white-space:pre}
+.layer .row>.full{flex-basis:100%;max-width:300px;font-size:12.5px;padding:1px 4px;justify-content:flex-start}
+.vis{position:absolute;left:0;top:0;will-change:transform,opacity;transform-origin:center;display:inline-flex;align-items:center;padding:2px 3px;border-radius:8px;white-space:pre}
+.vis.full{font-size:12.5px;padding:1px 4px;justify-content:flex-start}
+.vis .stk{position:absolute;left:-1px;right:-1px;top:50%;height:3px;margin-top:-1.5px;background:var(--bad);border-radius:2px;transform-origin:left;transform:scaleX(0) rotate(-8deg)}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:5}
+.c-ok{color:var(--ok)}.c-bad{color:var(--bad)}.c-ln{color:var(--ln)}.c-tan{color:var(--tan)}
+.c-ans{color:var(--ok);background:color-mix(in srgb,var(--ok) 20%,transparent)}
+.gwrap{position:relative;border-top:1px dashed var(--line);margin-top:6px}
+#gr{display:block;width:100%;height:auto;aspect-ratio:400/180}
+.ro{position:absolute;right:8px;top:8px;font-size:.8rem;font-weight:700;line-height:1.35;background:color-mix(in srgb,var(--scr) 85%,transparent);border:1px solid var(--line);border-radius:10px;padding:5px 8px;font-family:var(--mono);pointer-events:none}
+.player{position:sticky;bottom:0;z-index:6;border-top:1px solid var(--line);padding:8px 14px 12px;background:var(--panel)}
+.scrub{position:relative;height:30px}
+.ticks{position:absolute;left:0;right:0;top:4px;height:6px;pointer-events:none}
+.ticks i{position:absolute;top:0;width:3px;height:6px;background:var(--muted);border-radius:1px;transform:translateX(-1px)}
+#sc{position:absolute;left:0;right:0;top:8px;width:100%;margin:0;height:22px;accent-color:var(--bar);touch-action:none}
+.pbar{display:grid;grid-template-columns:auto auto 1fr auto;gap:10px;align-items:center;margin-top:6px}
+button{font:inherit;font-weight:700;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;touch-action:manipulation;min-height:44px;padding:6px 12px}
+button.main{background:var(--bar);border-color:var(--bar);color:#fff;width:5.6em}
+#spd{width:4.4em}
+button:focus-visible{outline:2px solid var(--ln);outline-offset:2px}
+.time{font-variant-numeric:tabular-nums;font-weight:700;font-size:.9rem}
+.chapname{font-size:.85rem;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.chaps{display:grid;gap:6px;padding:10px 14px}
+.chaps button{text-align:left;display:flex;gap:10px;align-items:center;min-height:42px;font-weight:600}
+.chaps button b{font-variant-numeric:tabular-nums;color:var(--bar);min-width:2.6em}
+.chaps button.on{border-color:var(--bar);background:color-mix(in srgb,var(--bar) 10%,var(--card))}
+.hd{padding:10px 14px;border-bottom:1px solid var(--line)}.hd h2{font-size:1rem;margin:0}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>What does this loop print, and why?</h1>
+    <p class="sub">Drag the red slider to any moment. The words, the code and the picture are all part of the video.</p>
+  </header>
+  <div class="card">
+    <div class="screen">
+      <span class="chip" id="chip"></span>
+      <div class="txt" id="say"></div>
+      <div class="code" id="code"><div class="ln"><span data-k="decl">int s = 0;</span></div><div class="ln"><span data-k="for">for (</span><span data-k="init">int i = 1</span>; <span data-k="cond">i &lt;= 5</span>; <span data-k="inc">i++</span>) {</div><div class="ln">    <span data-k="test">if (i % 2 == 0)</span> <span data-k="cont">continue;</span></div><div class="ln">    <span data-k="add">s += i;</span></div><div class="ln"><span data-k="close">}</span></div><div class="ln"><span data-k="print">printf("%d", s);</span></div><svg id="cov" aria-hidden="true"></svg></div>
+      <div class="stage" id="stage"></div>
+      <div class="txt" id="note"></div>
+      <div class="gwrap"><svg id="gr" viewBox="0 0 400 180" role="img" aria-label="Boxes for i and s, the five laps, and a bar showing what was added to s"></svg><div class="ro" id="ro"></div></div>
+    </div>
+    <div class="player">
+      <div class="scrub"><div class="ticks" id="ticks"></div><input type="range" id="sc" min="0" max="100" step="0.01" value="0" aria-label="Video position"></div>
+      <div class="pbar">
+        <button type="button" class="main" id="pp">Play</button>
+        <button type="button" id="spd" aria-label="Playback speed">1×</button>
+        <span class="chapname" id="cn"></span>
+        <span class="time" id="tm">0:00 / 0:00</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="hd"><h2>Chapters (tap to jump)</h2></div>
+    <div class="chaps" id="chaps"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+// ---------- data: chapters -> frames -> tokens ----------
+const t=(id,tex,c)=>({id,tex,c:c||''});
+const BR={br:true};
+const L=(id,tex)=>t(id,tex,'full');
+const JC={from:'cont',to:'inc',label:'jumps to i++',side:'right',lab:'above'};
+const BLUE='var(--ln)',GREEN='var(--ok)',RED='var(--bad)';
+const CH=[
+ {name:'Meet the code',frames:[
+  {row:[t('s','s'),t('eq','='),t('v','0')],fade:1,
+   say:'Line 1 makes a box called <code>s</code> and puts 0 in it.',
+   note:'Think of <code>s</code> as a piggy bank. The loop will drop numbers into it.',
+   hold:6,hl:['decl'],g:{i:'?',s:0,st:'ppppp'}},
+  {row:[t('i','i'),t('eq','='),t('v','1')],fade:1,
+   say:'The <code>for</code> line makes a second box, <code>i</code>, and starts it at 1.',
+   note:'Each trip through the <code>{ }</code> is one lap. <code>i</code> is the lap number: 1, 2, 3, 4, 5.',
+   hold:6.5,hl:['init'],g:{i:1,s:0,st:'ppppp'}}
+ ]},
+ {name:'Lap 1 (i = 1)',frames:[
+  {row:[t('L','1'),t('op','<='),t('R','5'),t('ok','yes','c-ok')],fade:1,
+   say:'Before every lap the loop checks <code>i &lt;= 5</code>. Here 1 &lt;= 5 is true, so lap 1 starts.',
+   note:'This check happens before <b>every</b> lap. The loop only stops when the check says no.',
+   hold:6.5,hl:['cond'],g:{i:1,s:0,st:'cpppp'},pt:[{ids:['L'],label:'i is 1',side:'top'}]},
+  {row:[t('L','1'),t('op','%'),t('R','2'),t('e','='),t('r','1')],fade:1,
+   say:'<code>%</code> means remainder. 1 ÷ 2 = 0 remainder 1, so 1 % 2 = 1.',
+   note:'Even numbers give remainder 0. Odd numbers give remainder 1.',
+   hold:7,hl:['test'],pt:[{ids:['r'],label:'the remainder',side:'top'}]},
+  {row:[t('r','1'),t('q','=='),t('z','0'),t('no','? no','c-bad')],
+   say:'The test: is 1 == 0? No. So <code>continue</code> does <b>not</b> run.',
+   note:'<code>continue</code> only runs when <code>i % 2 == 0</code>, so only when i is even.',
+   hold:6,hl:['test'],pt:[{ids:['q'],label:'== asks "equal?"',side:'top'}]},
+  {row:[t('sa','s'),t('pe','+='),t('ia','i')],fade:1,
+   say:'Not even, so we reach the next line: <code>s += i</code>.',
+   note:'<code>s += i</code> is short for <code>s = s + i</code>.',
+   hold:5,hl:['add']},
+  {row:[t('sa','s'),t('ea','='),t('sb','s'),t('pa','+'),t('ia','i')],
+   say:'It means: take s, add i, and put the result back into s.',
+   note:'New piggy bank = old piggy bank + i.',
+   hold:5.5,hl:['add'],pt:[{ids:['sb'],label:'old s',side:'top',c:BLUE}]},
+  {row:[t('sa','s'),t('ea','='),t('sb','0'),t('pa','+'),t('ia','1'),t('eb','='),t('ra','1','c-ans')],
+   say:'Put in the real numbers: s = 0 + 1 = 1.',
+   note:'Old s was 0 and i is 1. The piggy bank now holds 1.',
+   hold:6.5,hl:['add'],g:{i:1,s:1,st:'apppp'},
+   pt:[{ids:['sb'],label:'old s',side:'top',c:BLUE},{ids:['ra'],label:'new s',side:'bottom',c:GREEN}]},
+  {row:[t('ii','i'),t('ie','='),t('i1','1'),t('ip','+'),t('i2','1'),t('ie2','='),t('ir','2')],fade:1,
+   say:'End of lap 1. <code>i++</code> adds 1 to i: i = 1 + 1 = 2.',
+   note:'After <code>i++</code> the loop goes back up to the check.',
+   hold:6,hl:['inc'],g:{i:2,s:1,st:'apppp'}}
+ ]},
+ {name:'Lap 2 (i = 2): continue',frames:[
+  {row:[t('L','2'),t('op','<='),t('R','5'),t('ok','yes','c-ok')],fade:1,
+   say:'Check: 2 &lt;= 5 is true, so lap 2 starts.',
+   note:'Box s still holds 1 from lap 1.',
+   hold:5,hl:['cond'],g:{i:2,s:1,st:'acppp'}},
+  {row:[t('L','2'),t('op','%'),t('R','2'),t('e','='),t('r','0')],fade:1,
+   say:'2 ÷ 2 = 1 remainder 0, so 2 % 2 = 0.',
+   note:'2 is even, so the remainder is 0.',
+   hold:6,hl:['test']},
+  {row:[t('r','0'),t('q','=='),t('z','0'),t('no','? yes','c-tan')],
+   say:'Is 0 == 0? Yes! So <code>continue</code> runs.',
+   note:'Now watch exactly where <code>continue</code> sends us.',
+   hold:5.5,hl:[{id:'test',c:BLUE},'cont']},
+  {row:[t('sa','s'),t('pe','+='),t('ia','i')],fade:1,
+   say:'<code>continue</code> means: skip the rest of <b>this</b> lap and jump to <code>i++</code>.',
+   note:'Your trap: <code>continue</code> does <b>not</b> end the loop. Ending the loop is <code>break</code>.',
+   hold:7.5,hl:['cont',{id:'add',c:RED}],jp:[JC],
+   pt:[{ids:['sa','pe','ia'],label:'skipped this lap',side:'bottom',c:RED}]},
+  {row:[t('ii','i'),t('ie','='),t('i1','2'),t('ip','+'),t('i2','1'),t('ie2','='),t('ir','3')],
+   say:'So <code>s += i</code> never ran: s is still 1. Then i = 2 + 1 = 3.',
+   note:'Lap 2 added nothing. The loop keeps going with lap 3.',
+   hold:6.5,hl:['inc'],g:{i:3,s:1,st:'akppp'}}
+ ]},
+ {name:'Laps 3 and 4',frames:[
+  {row:[t('L','3'),t('op','%'),t('R','2'),t('e','='),t('r','1')],fade:1,
+   say:'Lap 3: 3 &lt;= 5 is true. 3 ÷ 2 = 1 remainder 1, so 3 % 2 = 1.',
+   note:'1 == 0 is false, so no <code>continue</code>. 3 is odd.',
+   hold:6.5,hl:[{id:'cond',c:BLUE},'test'],g:{i:3,s:1,st:'akcpp'}},
+  {row:[t('sa','s'),t('ea','='),t('sb','1'),t('pa','+'),t('ia','3'),t('eb','='),t('ra','4','c-ans')],fade:1,
+   say:'So <code>s += i</code> runs: s = 1 + 3 = 4.',
+   note:'Old s was 1 (from lap 1) and i is 3.',
+   hold:6,hl:['add'],g:{i:3,s:4,st:'akapp'},pt:[{ids:['sb'],label:'old s',side:'top',c:BLUE}]},
+  {row:[t('ii','i'),t('ie','='),t('i1','3'),t('ip','+'),t('i2','1'),t('ie2','='),t('ir','4')],fade:1,
+   say:'i++: i = 3 + 1 = 4. Check: 4 &lt;= 5, so lap 4 starts.',
+   note:'The lap counter goes up by exactly 1 each time.',
+   hold:6,hl:['inc'],g:{i:4,s:4,st:'akacp'}},
+  {row:[t('L','4'),t('op','%'),t('R','2'),t('e','='),t('r','0')],fade:1,
+   say:'4 % 2 = 0, so <code>continue</code> runs and jumps to <code>i++</code>.',
+   note:'4 is even: <code>s += i</code> is skipped, so s stays 4.',
+   hold:7,hl:[{id:'test',c:BLUE},'cont'],jp:[JC]},
+  {row:[t('ii','i'),t('ie','='),t('i1','4'),t('ip','+'),t('i2','1'),t('ie2','='),t('ir','5')],fade:1,
+   say:'i++: i = 4 + 1 = 5.',
+   note:'s is still 4. Lap 4 added nothing.',
+   hold:5,hl:['inc'],g:{i:5,s:4,st:'akakp'}}
+ ]},
+ {name:'Lap 5 and the end',frames:[
+  {row:[t('L','5'),t('op','<='),t('R','5'),t('ok','yes','c-ok')],fade:1,
+   say:'Check: 5 &lt;= 5 is true. Equal counts!',
+   note:'<code>&lt;=</code> means "less than OR equal", so 5 still gets a lap.',
+   hold:6,hl:['cond'],g:{i:5,s:4,st:'akakc'}},
+  {row:[t('L','5'),t('op','%'),t('R','2'),t('e','='),t('r','1')],fade:1,
+   say:'5 ÷ 2 = 2 remainder 1, so 5 % 2 = 1. Odd, so no <code>continue</code>.',
+   note:'1 == 0 is false.',
+   hold:6,hl:['test']},
+  {row:[t('sa','s'),t('ea','='),t('sb','4'),t('pa','+'),t('ia','5'),t('eb','='),t('ra','9','c-ans')],fade:1,
+   say:'<code>s += i</code>: s = 4 + 5 = 9.',
+   note:'Old s was 4 and i is 5.',
+   hold:6,hl:['add'],g:{i:5,s:9,st:'akaka'},pt:[{ids:['sb'],label:'old s',side:'top',c:BLUE}]},
+  {row:[t('ii','i'),t('ie','='),t('i1','5'),t('ip','+'),t('i2','1'),t('ie2','='),t('ir','6')],fade:1,
+   say:'i++: i = 5 + 1 = 6.',
+   note:'Back up to the check, like after every lap.',
+   hold:5,hl:['inc'],g:{i:6,s:9,st:'akaka'}},
+  {row:[t('L','6'),t('op','<='),t('R','5'),t('ok','no','c-bad')],fade:1,
+   say:'Check: 6 &lt;= 5? No! Now the loop is over.',
+   note:'The loop ends here, at the check. Not at <code>continue</code>.',
+   hold:6.5,hl:['cond'],jp:[{from:'for',to:'print',label:'loop over: go here',side:'left',lab:'below',c:BLUE}]},
+  {row:[t('o1','1'),t('p1','+'),t('o3','3'),t('p2','+'),t('o5','5'),t('oe','='),t('ans','9','c-ans')],fade:1,
+   say:'<code>printf</code> prints s, which is 9.',
+   note:'Check: only the odd numbers were added. 1 + 3 + 5 = 9 ✓',
+   hold:7.5,hl:[{id:'print',c:GREEN}],pt:[{ids:['ans'],label:'prints 9',side:'top',c:GREEN}]}
+ ]},
+ {name:'continue vs break',frames:[
+  {row:[t('kw','continue','c-tan'),t('ar','→'),t('mean','skip the rest of this lap')],fade:1,
+   say:'<code>continue</code> = skip the rest of <b>this</b> lap. The loop keeps going.',
+   note:'Like skipping one song: the playlist keeps playing.',
+   hold:7,hl:['cont'],jp:[JC]},
+  {row:[t('kw','break','c-bad'),t('ar','→'),t('mean','leave the loop now')],
+   say:'<code>break</code> = leave the whole loop and go straight to <code>printf</code>.',
+   note:'Like turning the music off. If line 3 said <code>break</code>, lap 2 would end everything and it would print 1.',
+   hold:8.5,hl:[{id:'cont',c:RED}],jp:[{from:'cont',to:'print',label:'break would jump here',side:'right',lab:'below',c:RED}]}
+ ]},
+ {name:'Write it in your book',frames:[
+  {row:[L('n1','i=1: 1 % 2 = 1 → s = 0 + 1 = 1'),BR,L('n2','i=2: 2 % 2 = 0 → continue (skip)'),BR,
+        L('n3','i=3: 3 % 2 = 1 → s = 1 + 3 = 4'),BR,L('n4','i=4: 4 % 2 = 0 → continue (skip)'),BR,
+        L('n5','i=5: 5 % 2 = 1 → s = 4 + 5 = 9'),BR,L('n6','i=6: 6 <= 5 false → stop, prints 9')],fade:1,
+   say:'Write this trace table in your notebook.',
+   note:'Check: your last line should say it prints 9, and 1 + 3 + 5 = 9.',
+   hold:10,hl:[],g:{i:6,s:9,st:'akaka'}}
+ ]}
+];
+const TR=1.6;
+const F=[];CH.forEach((c,ci)=>c.frames.forEach(f=>{f.ch=ci;F.push(f)}));
+F.forEach((f,k)=>{if(!f.g)f.g=F[k-1].g;if(!f.hl)f.hl=[];if(!f.jp)f.jp=[]});
+let total=0;F.forEach((f,k)=>{f.tr=k?TR:0;f.start=total;f.dur=f.tr+f.hold;total+=f.dur});
+CH.forEach(c=>c.start=c.frames[0].start);
+
+const $=id=>document.getElementById(id);
+const stage=$('stage'),sayEl=$('say'),noteEl=$('note'),sc=$('sc'),codeEl=$('code'),cov=$('cov');
+sc.max=total.toFixed(2);
+let layers=[],vis=[],pos=[],sayL=[],noteL=[],kpos={};
+
+// ---------- build hidden layout layers + visible copies ----------
+function build(){
+  stage.innerHTML='';sayEl.innerHTML='';noteEl.innerHTML='';layers=[];vis=[];sayL=[];noteL=[];
+  F.forEach(f=>{
+    const ly=document.createElement('div');ly.className='layer';const row=document.createElement('div');row.className='row';ly.appendChild(row);
+    const vk={};
+    f.row.forEach(tk=>{
+      if(tk.br){const z=document.createElement('span');z.className='brk';row.appendChild(z);return}
+      const s=document.createElement('span');s.className='tok '+tk.c;s.dataset.id=tk.id;s.textContent=tk.tex;row.appendChild(s);
+      const v=document.createElement('span');v.className='vis '+tk.c;v.textContent=tk.tex;
+      const st=document.createElement('span');st.className='stk';v.appendChild(st);
+      v.style.opacity=0;v.style.visibility='hidden';stage.appendChild(v);vk[tk.id]={el:v,stk:st,tex:tk.tex};
+    });
+    stage.appendChild(ly);layers.push(ly);vis.push(vk);
+    const a=document.createElement('div');a.className='tl';a.innerHTML='<span>'+f.say+'</span>';sayEl.appendChild(a);sayL.push(a);
+    const b=document.createElement('div');b.className='tl';b.innerHTML='<span>'+f.note+'</span>';noteEl.appendChild(b);noteL.push(b);
+  });
+  const ov=document.createElementNS('http://www.w3.org/2000/svg','svg');ov.id='ov';stage.appendChild(ov);
+  measure();
+}
+function measure(){
+  pos=layers.map(ly=>{const m={};ly.querySelectorAll('.tok').forEach(s=>{m[s.dataset.id]={x:s.offsetLeft,y:s.offsetTop,w:s.offsetWidth,h:s.offsetHeight}});return m});
+  vis.forEach((vk,k)=>{for(const id in vk){const v=vk[id];if(v.el.classList.contains('full')&&pos[k][id])v.el.style.width=pos[k][id].w+'px'}});
+  const cb=codeEl.getBoundingClientRect(),ox=cb.left+codeEl.clientLeft,oy=cb.top+codeEl.clientTop;kpos={};
+  codeEl.querySelectorAll('[data-k]').forEach(s=>{const r=s.getBoundingClientRect();kpos[s.dataset.k]={x:r.left-ox,y:r.top-oy,w:r.width,h:r.height,cx:r.left-ox+r.width/2}});
+  // where each code line's text really ends, so jump arrows can run in the clear space to the right of the code
+  const rg=document.createRange();kpos.__lines=[...codeEl.querySelectorAll('.ln')].map(ln=>{rg.selectNodeContents(ln);const r=rg.getBoundingClientRect();return {r:r.right-ox,t:r.top-oy,b:r.bottom-oy}});
+}
+const clamp=v=>Math.max(0,Math.min(1,v)),ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2,lerp=(a,b,p)=>a+(b-a)*p;
+function place(v,x,y,o,s){v.el.style.visibility=o>0.01?'visible':'hidden';v.el.style.opacity=o;v.el.style.transform=`translate(${x}px,${y}px) scale(${s})`}
+let shown=new Set();
+function fadeText(arr,k,p,same){arr.forEach((el,i)=>{let o=0;if(i===k)o=(p>=1||same)?1:clamp((p-0.5)/0.5);else if(i===k-1&&p<1&&!same)o=1-clamp(p/0.5);el.style.opacity=o;el.style.visibility=o>0.01?'visible':'hidden'})}
+
+// ---------- render: everything is a pure function of time T ----------
+function render(T){
+  let k=0;while(k<F.length-1&&F[k+1].start<=T)k++;
+  const f=F[k],local=T-f.start,p=f.tr?clamp(local/f.tr):1,ep=ease(p);
+  const now=new Set();
+  if(p<1&&k>0){
+    const A=vis[k-1],B=vis[k],PA=pos[k-1],PB=pos[k];
+    for(const id in A){const a=A[id];now.add(a.el);
+      if(B[id]){const same=B[id].tex===a.tex;
+        const x=lerp(PA[id].x,PB[id].x+(PB[id].w-PA[id].w)/2,ep),y=lerp(PA[id].y,PB[id].y+(PB[id].h-PA[id].h)/2,ep);
+        place(a,x,y,same?1:1-ep,1);a.stk.style.transform='scaleX(0) rotate(-8deg)'}
+      else if(f.fade){place(a,PA[id].x,PA[id].y,1-clamp(p/0.45),1);a.stk.style.transform='scaleX(0) rotate(-8deg)'}
+      else{place(a,PA[id].x,PA[id].y,1-clamp((p-0.45)/0.4),1);a.stk.style.transform=`scaleX(${clamp(p/0.45)}) rotate(-8deg)`}}
+    for(const id in B){const b=B[id];now.add(b.el);b.stk.style.transform='scaleX(0) rotate(-8deg)';
+      if(A[id]){const same=A[id].tex===b.tex;
+        const x=lerp(PA[id].x-(PB[id].w-PA[id].w)/2,PB[id].x,ep),y=lerp(PA[id].y-(PB[id].h-PA[id].h)/2,PB[id].y,ep);
+        place(b,x,y,same?0:ep,1)}
+      else{const q=clamp((p-0.45)/0.55);place(b,PB[id].x,PB[id].y,q,0.6+0.4*q)}}
+  }else{const B=vis[k],PB=pos[k];for(const id in B){const b=B[id];now.add(b.el);b.stk.style.transform='scaleX(0) rotate(-8deg)';place(b,PB[id].x,PB[id].y,1,1)}}
+  shown.forEach(el=>{if(!now.has(el)){el.style.visibility='hidden';el.style.opacity=0}});shown=now;
+  drawPointers(k,p);drawCode(k,p);
+  const prev=k>0?F[k-1]:null;
+  fadeText(sayL,k,p,prev&&prev.say===f.say);fadeText(noteL,k,p,prev&&prev.note===f.note);
+  drawG(k,p,ep);
+  const ci=f.ch;$('cn').textContent=CH[ci].name;$('chip').textContent='Step '+(ci+1)+': '+CH[ci].name;
+  document.querySelectorAll('.chaps button').forEach((b,i)=>b.classList.toggle('on',i===ci));
+  $('tm').textContent=fmt(T)+' / '+fmt(total);
+}
+
+// ---------- pointers on the working (highlight boxes + arrows) ----------
+const marker=(id,c)=>`<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`;
+const COLS={'var(--tan)':'t','var(--ln)':'l','var(--ok)':'o','var(--bad)':'b'};
+const defs=pre=>'<defs>'+Object.keys(COLS).map(c=>marker(pre+COLS[c],c)).join('')+'</defs>';
+function boxOf(P,ids){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;ids.forEach(id=>{const b=P[id];if(!b)return;x0=Math.min(x0,b.x);y0=Math.min(y0,b.y);x1=Math.max(x1,b.x+b.w);y1=Math.max(y1,b.y+b.h)});return {x:x0-4,y:y0-3,w:x1-x0+8,h:y1-y0+6,cx:(x0+x1)/2}}
+function ptSVG(f,P,al){
+  if(!f||!f.pt||al<=0.01)return '';
+  const W=stage.clientWidth,H=stage.clientHeight;let o=`<g opacity="${al}">`;
+  f.pt.forEach(q=>{const c=q.c||'var(--tan)';const b=boxOf(P,q.ids);
+    o+=`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8" fill="${c}" fill-opacity=".14" stroke="${c}" stroke-width="2.5"/>`;
+    const top=(q.side||'top')==='top',lx=Math.max(70,Math.min(W-70,b.cx)),ly=top?16:H-8;
+    const y1=top?ly+6:ly-16,y2=top?b.y-3:b.y+b.h+3;
+    o+=`<path d="M${lx} ${y1} C ${lx} ${(y1+y2)/2}, ${b.cx} ${(y1+y2)/2}, ${b.cx} ${y2}" fill="none" stroke="${c}" stroke-width="2.5" marker-end="url(#sm${COLS[c]})"/>`;
+    o+=`<text x="${lx}" y="${ly}" text-anchor="middle" font-size="13" font-weight="700" fill="${c}" font-family="system-ui,sans-serif">${q.label||''}</text>`});
+  return o+'</g>';
+}
+function drawPointers(k,p){
+  const ov=$('ov');if(!ov)return;
+  let o=defs('sm');
+  if(p<1&&k>0)o+=ptSVG(F[k-1],pos[k-1],1-Math.min(1,p/0.3));
+  o+=ptSVG(F[k],pos[k],p<1?Math.max(0,(p-0.7)/0.3):1);
+  ov.innerHTML=o;
+}
+
+// ---------- pointers on the code panel (current line + jump arrows) ----------
+const nh=h=>typeof h==='string'?{id:h,c:'var(--tan)'}:Object.assign({c:'var(--tan)'},h);
+const items=f=>[...f.hl.map(nh).map(h=>({key:'h'+h.id+h.c,h})),...f.jp.map(j=>({key:'j'+j.from+j.to+j.label+(j.c||''),j}))];
+function itemSVG(it,al){
+  if(al<=0.01)return '';
+  if(it.h){const b=kpos[it.h.id];if(!b)return '';const c=it.h.c;
+    return `<rect opacity="${al}" x="${b.x-3}" y="${b.y-2}" width="${b.w+6}" height="${b.h+4}" rx="6" fill="${c}" fill-opacity=".18" stroke="${c}" stroke-width="2"/>`}
+  const j=it.j,A=kpos[j.from],B=kpos[j.to];if(!A||!B)return '';const c=j.c||'var(--tan)';let d;
+  if(j.side==='left'){const ax=A.x-3,ay=A.y+A.h/2,bx=B.x-4,by=B.y+B.h/2,gx=Math.max(4,Math.min(ax,bx)-22);d=`M${ax} ${ay} C ${gx} ${ay}, ${gx} ${by}, ${bx} ${by}`}
+  else{
+    // right side: go out past the end of every line in between, then come back in without crossing any code
+    const ax=A.x+A.w+3,ay=A.y+A.h/2,y0=Math.min(A.y,B.y),y1=Math.max(A.y+A.h,B.y+B.h),r=6;
+    const gx=Math.max(ax+r+6,...(kpos.__lines||[]).filter(l=>l.b>y0&&l.t<y1).map(l=>l.r))+14;
+    if(B.y<A.y){const ty=B.y-7,bx=B.cx;   // jump up: run just above the target line, drop onto it from above
+      d=`M${ax} ${ay} H${gx-r} Q${gx} ${ay} ${gx} ${ay-r} V${ty+r} Q${gx} ${ty} ${gx-r} ${ty} H${bx+r} Q${bx} ${ty} ${bx} ${ty+r} V${B.y}`}
+    else{const by=B.y+B.h/2,ex=B.x+B.w+4;   // jump down: come in from the right, level with the target
+      d=`M${ax} ${ay} H${gx-r} Q${gx} ${ay} ${gx} ${ay+r} V${by-r} Q${gx} ${by} ${gx-r} ${by} H${ex}`}}
+  let o=`<g opacity="${al}"><path d="${d}" fill="none" stroke="${c}" stroke-width="2.2" marker-end="url(#cm${COLS[c]})"/>`;
+  if(j.lab==='above')o+=`<text x="${B.cx-9}" y="${B.y-6}" text-anchor="end" font-size="11" font-weight="700" fill="${c}" font-family="system-ui,sans-serif">${j.label}</text>`;
+  else o+=`<text x="${B.x}" y="${B.y+B.h+15}" text-anchor="start" font-size="11" font-weight="700" fill="${c}" font-family="system-ui,sans-serif">${j.label}</text>`;
+  return o+'</g>';
+}
+function drawCode(k,p){
+  let o=defs('cm');const cur=items(F[k]);
+  if(p<1&&k>0){const old=items(F[k-1]),ck=new Set(cur.map(i=>i.key)),okk=new Set(old.map(i=>i.key));
+    old.forEach(it=>{if(!ck.has(it.key))o+=itemSVG(it,1-Math.min(1,p/0.3))});
+    cur.forEach(it=>{o+=itemSVG(it,okk.has(it.key)?1:Math.max(0,(p-0.7)/0.3))})}
+  else cur.forEach(it=>{o+=itemSVG(it,1)});
+  cov.innerHTML=o;
+}
+
+// ---------- picture: boxes i and s, the five laps, and what went into s ----------
+function drawG(k,p,ep){
+  const g=F[k].g,pg=(k>0&&p<1)?F[k-1].g:g;
+  const tx=(x,y,str,sz,col,al,anc,fam)=>`<text x="${x}" y="${y}" text-anchor="${anc||'middle'}" font-size="${sz}" font-weight="700" fill="${col}" opacity="${al}" font-family="${fam||'system-ui,sans-serif'}">${str}</text>`;
+  const MONO='ui-monospace,Consolas,monospace';
+  let s='';
+  const box=(x,name,cap,ov,nv)=>{let o=`<rect x="${x}" y="14" width="80" height="58" rx="10" fill="var(--panel)" stroke="var(--fg)" stroke-width="1.5"/>`+tx(x+8,30,name,13,'var(--muted)',1,'start',MONO)+tx(x+40,88,cap,10.5,'var(--muted)',1);
+    if(ov!==nv)o+=tx(x+40,60-10*ep,ov,26,'var(--fg)',1-ep,'middle',MONO)+tx(x+40,70-10*ep,nv,26,'var(--tan)',ep,'middle',MONO);
+    else o+=tx(x+40,60,nv,26,'var(--fg)',1,'middle',MONO);
+    return o};
+  s+=box(16,'i','lap number',pg.i,g.i)+box(108,'s','running total',pg.s,g.s);
+  const lap=(j,ch,al)=>{const cx=40+80*j,cy=116;let o=`<g opacity="${al}">`;
+    if(ch==='p')o+=`<circle cx="${cx}" cy="${cy}" r="15" fill="none" stroke="var(--line)" stroke-width="2"/>`+tx(cx,cy+5,j+1,14,'var(--muted)',1);
+    if(ch==='c')o+=`<circle cx="${cx}" cy="${cy}" r="15" fill="var(--tan)" fill-opacity=".18" stroke="var(--tan)" stroke-width="3"/>`+tx(cx,cy+5,j+1,14,'var(--tan)',1)+tx(cx,cy+30,'now',11,'var(--tan)',1);
+    if(ch==='a')o+=`<circle cx="${cx}" cy="${cy}" r="15" fill="var(--ok)" fill-opacity=".2" stroke="var(--ok)" stroke-width="2.5"/>`+tx(cx,cy+5,j+1,14,'var(--ok)',1)+tx(cx,cy+30,'+'+(j+1)+' to s',11,'var(--ok)',1);
+    if(ch==='k')o+=`<circle cx="${cx}" cy="${cy}" r="15" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="4 3"/>`+tx(cx,cy+5,j+1,14,'var(--muted)',1)+`<line x1="${cx-17}" y1="${cy+9}" x2="${cx+17}" y2="${cy-9}" stroke="var(--bad)" stroke-width="2.5" stroke-linecap="round"/>`+tx(cx,cy+30,'skipped',11,'var(--bad)',1);
+    return o+'</g>'};
+  for(let j=0;j<5;j++){const a=pg.st[j],b=g.st[j];s+=a===b?lap(j,b,1):lap(j,a,1-ep)+lap(j,b,ep)}
+  // bar: 1 unit = 40 px, so 9 fills the 360 px track
+  s+=`<rect x="20" y="158" width="360" height="14" rx="4" fill="none" stroke="var(--line)"/>`;
+  let x=20;for(let j=0;j<5;j++){if(g.st[j]!=='a')continue;let w=40*(j+1);if(pg.st[j]!=='a')w*=ep;
+    s+=`<rect x="${x}" y="158" width="${w}" height="14" rx="3" fill="var(--ok)" fill-opacity=".35" stroke="var(--ok)"/>`;
+    if(w>22)s+=tx(x+w/2,169,'+'+(j+1),11,'var(--fg)',1);x+=w}
+  $('gr').innerHTML=s;
+  const r=p<0.5?pg:g;$('ro').innerHTML=`i = ${r.i}<br>s = ${r.s}`;
+}
+
+// ---------- player ----------
+const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+let T=0,playing=false,last=0,speed=1;const speeds=[0.5,0.75,1,1.5];
+const pp=$('pp');
+function setPlay(v){playing=v;pp.textContent=v?'Pause':(T>=total-0.01?'Replay':'Play');if(v){last=0;requestAnimationFrame(tick)}}
+function tick(ts){if(!playing)return;if(!last)last=ts;T+=(ts-last)/1000*speed;last=ts;if(T>=total){T=total;sc.value=T;render(T);setPlay(false);return}sc.value=T;render(T);requestAnimationFrame(tick)}
+pp.onclick=()=>{if(!playing&&T>=total-0.01)T=0;setPlay(!playing)};
+$('spd').onclick=e=>{speed=speeds[(speeds.indexOf(speed)+1)%speeds.length];e.currentTarget.textContent=speed+'×'};
+sc.addEventListener('input',()=>{T=+sc.value;render(T);if(!playing)pp.textContent=T>=total-0.01?'Replay':'Play'});
+const ticks=$('ticks'),chaps=$('chaps');
+CH.forEach((c,i)=>{if(i){const m=document.createElement('i');m.style.left=(c.start/total*100)+'%';ticks.appendChild(m)}
+  const b=document.createElement('button');b.type='button';b.innerHTML=`<b>${fmt(c.start)}</b><span>${c.name}</span>`;
+  b.onclick=()=>{T=c.start+(i?TR:0);sc.value=T;render(T);if(!playing)pp.textContent='Play'};chaps.appendChild(b)});
+window.addEventListener('resize',()=>{measure();render(T)});
+build();render(0);
+requestAnimationFrame(()=>{measure();render(T)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{measure();render(T)});
+})();
+</script>
+</body>
+</html>
