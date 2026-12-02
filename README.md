@@ -42,6 +42,8 @@ You don't need any of the other files here to start. They're for the AI, or for 
 | <img src="assets/subjects/chem3d.gif" width="300" alt="A 3D water molecule rotating, with the 104.5 degree bond angle"> | <img src="assets/subjects/code.gif" width="300" alt="C loop lesson: the current line is highlighted and an arrow shows where continue jumps"> |
 | A water molecule you can rotate | Where `continue` jumps, line by line |
 
+<sub>These GIFs are small, low-frame-rate recordings so this page loads fast. The real lesson pages play smoothly at your screen's full resolution.</sub>
+
 **More below:** [What you get](#what-you-get) · [Which AI works best](#which-ai-works-best) · [Other ways to start](#other-ways-to-start) · [The core ideas](#the-core-ideas) · [How this repo was made](#how-this-repo-was-made) · [Credit](#credit-and-license)
 
 ---
