@@ -75,6 +75,23 @@ Opacity: old frame's pointers fade out in the first 30% of the transition; new o
 - **Pointers into the picture:** a pointer may go from an equation token to a picture element (`{from: 'tokId', toPic: 'svgElementId', label}`): measure the picture element's box in the same overlay coordinates and route the arrow between the two panels.
 - Keep labels apart: if two labels would touch, move one to the other side or shorten it.
 
+### Current flow (circuits)
+- Draw the circuit flat in 2D SVG. Show current as dots moving along the wires.
+- **Equal dot spacing on every wire, dot speed proportional to the current** in that wire. Then dots per second match amps, and the split at a junction is visible (the 3 Ω lane moves twice as fast as the 6 Ω lane).
+- Use conventional current (+ to −) and say so once in a note.
+- Don't drive the dots with the per-frame `u` (it restarts at 0 every frame, so the dots jump). Use a running flow distance instead: `S(T)` = the sum of current × time from 0 to `T`, and dot position = `(S(T) + offset) mod spacing`. Scrubbing stays smooth both ways.
+- Before the current is solved, the dots stay still or move with a "?" label, so the picture doesn't give the answer away.
+- Keep the live readout outside the circuit drawing (above or beside it), not on top of the wires.
+
+### 3D (only when depth matters)
+- Use 3D for molecules, 3D vectors and fields. Use 2D for anything flat (circuits, graphs, most diagrams).
+- three.js from cdnjs with a pinned version (for example `https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js`).
+- Drag to rotate (mouse and touch), pinch or buttons to zoom, a "reset view" button. Auto-spin is optional, with an off switch.
+- Labels follow the model (project the 3D point to the screen each frame) and hide when they would overlap the model or each other.
+- Don't let the mouse wheel trap the page: zoom only after a click or with buttons, so the page still scrolls.
+- **Fallback:** if WebGL or the CDN fails, show a clear message plus a flat 2D drawing with the same labels.
+- Keep the key numbers (angles, lengths) in a small table below the model too, so they are readable without rotating.
+
 ## 8. Code lessons
 
 MathJax mangles code (`i++`, `%`, `<=`), so code lessons use a different screen:
