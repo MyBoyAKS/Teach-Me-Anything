@@ -109,6 +109,8 @@ The video is a pure function of the slider time, except at puzzles:
 
 See `examples/ultra-puzzle-demo.html` for a working gate, lab, notebook page and quiz.
 
+**Widget "Show answer" lock** (new questions): the same gate with a button instead of a puzzle. Put the gate at the start of the answer chapter, show a "Your turn: try it on paper, then tap Show answer" card there, and unlock on tap. The 1 to 4 minutes counts playback up to the lock.
+
 ## 10. Long processes
 
 "Show every step" for a 5-lap loop is about 30 frames, which breaks the 4-minute cap. Merge repeats: show the first 2 laps in full, then play the remaining laps faster with only the trace table updating, and slow down again for the last lap and the result.
@@ -131,5 +133,6 @@ See `examples/ultra-puzzle-demo.html` for a working gate, lab, notebook page and
 
 - [ ] Test at phone width (≈ 390 px) in dark mode, and once with MathJax blocked.
 - [ ] Every frame: nothing overlaps, readout doesn't hide the key point.
-- [ ] Arithmetic double-checked; answer plugged back in.
+- [ ] Arithmetic double-checked; answer plugged back in; every rounded step uses ≈, not =.
+- [ ] Puzzle and quiz options shuffled (the right one is not always first).
 - [ ] Last chapter shows what to write in the notebook (and the chat message doesn't give the answer away).

@@ -5,8 +5,8 @@
 [![Docs: CC BY 4.0](https://img.shields.io/badge/docs-CC%20BY%204.0-lightgrey)](LICENSE)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE-CODE)
 
-**Turns your AI (Claude, ChatGPT, Gemini) into a patient tutor that explains step by step.**
-Free, and nothing to install.
+**Paste 1 line into ChatGPT, Gemini or Claude. It becomes your step by step tutor.**
+Free, no app, no sign up. Best for maths, science and coding.
 
 ## How to start
 
@@ -19,12 +19,24 @@ Free, and nothing to install.
 
    | Mode | What you get |
    |---|---|
-   | **Normal** | A step-by-step explanation written in the chat. |
-   | **Widget** | A short page that plays like a video: the working moves step by step, and you can pause and rewind. |
-   | **Ultra** | The Widget page, plus puzzles where you pick the next step, a practice lab and a quiz. |
+   | **Normal** | Chat. Step by step explanations written in the chat. Works in every AI. |
+   | **Widget** | A mini video. The working moves step by step, and you can pause and rewind. |
+   | **Ultra** | Mini video + puzzles + quiz. You pick the next step yourself. |
+
+✅ **It worked if the AI asks you 4 questions.** If it summarizes this page or starts teaching right away, use the copy and paste way below.
 
 > [!TIP]
-> **Didn't work?** Some AIs can't open links. Open [`TMA_SKILLS.md`](https://raw.githubusercontent.com/MyBoyAKS/Teach-Me-Anything/main/TMA_SKILLS.md), copy everything on that page, paste it into your AI and send.
+> **Didn't work?** Some AIs can't open links. Copy the whole file and paste it instead:
+> 1. Open [`TMA_SKILLS.md`](https://raw.githubusercontent.com/MyBoyAKS/Teach-Me-Anything/main/TMA_SKILLS.md).
+> 2. On a phone: press and hold the text, tap **Select all**, then **Copy**. On a computer: **Ctrl + A**, then **Ctrl + C** (Mac: Cmd).
+> 3. Paste it into a new chat with your AI and send.
+>
+> **Widget or Ultra shows code instead of a page?** Ask it to "show it in canvas" (ChatGPT, Gemini) or "as an artifact" (Claude). Normal mode works everywhere, free plans included.
+
+### Free and safe?
+- ✅ Free. No app, no account, nothing to install.
+- ✅ These files collect nothing about you. Your chat stays inside your own AI.
+- ✅ OK to use for class and to share. Just credit Kenzie (@MyBoyAKS).
 
 You don't need any of the other files here to start. They're for the AI, or for people who want to look inside.
 
@@ -44,7 +56,7 @@ You don't need any of the other files here to start. They're for the AI, or for 
 
 <sub>These GIFs are small, low-frame-rate recordings so this page loads fast. The real lesson pages play smoothly at your screen's full resolution.</sub>
 
-**More below:** [What you get](#what-you-get) · [Which AI works best](#which-ai-works-best) · [Other ways to start](#other-ways-to-start) · [The core ideas](#the-core-ideas) · [How this repo was made](#how-this-repo-was-made) · [Credit](#credit-and-license)
+**More below:** [What you get](#what-you-get) · [Which AI works best](#which-ai-works-best) · [On a laptop? Other ways to start](#other-ways-to-start) · [The core ideas](#the-core-ideas) · [How this repo was made](#how-this-repo-was-made) · [Credit](#credit-and-license)
 
 ---
 
@@ -62,9 +74,9 @@ Three modes. Pick one in your first chat, and switch any time.
 | Explore lab (sliders) | ✗ | ✗ | ✓ |
 | Notebook page ("write this in your book") | short | last chapter | full, with ✓ ✗ marks |
 | Quiz | check numbers | answer check | short quiz |
-| Length | quick read | 1 to 4 min | 5 to 8 min + practice |
+| Length | quick read | 1 to 4 min | 3 to 6 min + puzzles and practice |
 
-- **Normal:** a written, step-by-step explanation in the chat. It points to the exact wrong line in your work and tells you what to write next.
+- **Normal:** a written, step-by-step explanation in the chat. It points to the exact wrong line in your work and tells you which rule to use, so you fix it yourself (or say "just fix it").
 - **Widget:** a short "video" you can scrub with a slider. Terms slide, morph and get struck out; arrows point at what's being explained; a graph moves on the same timeline.
 - **Ultra:** everything in Widget, plus puzzles between chapters, an explore lab, your notebook page remade with ✓ ✗ marks, and a quiz.
 
@@ -120,7 +132,9 @@ Everything above is in [`TMA_SKILLS.md`](TMA_SKILLS.md). The research behind it:
 
 ## Other ways to start
 
-Use these if you want the AI to have every file, or you'd rather check everything yourself.
+<details>
+<summary><b>On a laptop, or want the AI to have every file? Tap to open.</b> Not needed on a phone: the 1 line at the top is enough.</summary>
+
 
 <p align="center">
   <a href="https://github.com/MyBoyAKS/Teach-Me-Anything/raw/main/TMA_AI_PACK.zip"><img src="https://img.shields.io/badge/Download%20the%20AI%20pack%20(.zip)-2ea043?style=for-the-badge&logo=github&logoColor=white" alt="Download the AI pack" height="42"></a>
@@ -180,6 +194,8 @@ On a computer, the link may open the file as text: press **Ctrl + S** (Mac: **Cm
 
 ### Option C: the link (same as above)
 Give your AI the raw link from the top of this page. Never give it the GitHub page link instead: the page is mostly menus, and many AIs never reach the instructions.
+
+</details>
 
 ---
 
