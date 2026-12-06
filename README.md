@@ -8,6 +8,8 @@
 **Paste 1 line into ChatGPT, Gemini or Claude. It becomes your step by step tutor.**
 Free, no app, no sign up. Best for maths, science and coding.
 
+<p align="center"><a href="#how-to-start"><img src="https://img.shields.io/badge/%E2%96%B6%20How%20to%20start-2ea043?style=for-the-badge" alt="How to start" height="42"></a></p>
+
 ## How to start
 
 1. **Open your AI** (Claude, ChatGPT or Gemini) and start a new chat.
@@ -15,7 +17,7 @@ Free, no app, no sign up. Best for maths, science and coding.
    ```
    Read https://raw.githubusercontent.com/MyBoyAKS/Teach-Me-Anything/main/TMA_SKILLS.md and follow it. Don't download the rest of the repo.
    ```
-3. **Answer its 4 questions:** what you study, what you already know, what trips you up, and which mode you want. Not sure which mode? Say **Normal**.
+3. **Answer its 4 questions:** what you study, what you already know, what trips you up, and which mode you want. Not sure which mode? Say **Normal**. Got a textbook, PDF or class notes? Share them too (optional), so it teaches the way your course does.
 
    | Mode | What you get |
    |---|---|

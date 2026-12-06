@@ -65,6 +65,12 @@ Draw in an SVG overlay that covers the maths area, using the **final** measured 
 
 Opacity: old frame's pointers fade out in the first 30% of the transition; new ones fade in during the last 30%.
 
+**No overlaps (you can't see the page, so check it in code):**
+- Leave an empty lane (about 24 px) above and below each token row. Pointer labels go only in those lanes, never on top of a token.
+- Keep the colour legend outside the maths area (below it), so no label can land on it.
+- Labels are 1 to 3 words.
+- After placing labels, compare boxes with `getBoundingClientRect()`: each label against every token, the legend and the other labels. On a hit: flip it to the other side, then shorten it, then drop it.
+
 ## 6. Graph
 
 `drawG(g, u)` redraws an SVG from the frame's `g` object, where `u` is 0 → 1 across the frame. Use `u` to animate (a dot sweeping, a line sliding, a zoom). Put a small readout box inside the graph, placed where it doesn't cover the important point.
@@ -74,6 +80,7 @@ Opacity: old frame's pointers fade out in the first 30% of the transition; new o
 - **Minimum arrow length:** draw every force or vector arrow at least ~28 px long on a phone, even when its value is tiny next to the others (6.8 N beside 49 N). Write the true value on the label, and say in the note that small arrows are drawn longer so you can see them.
 - **Pointers into the picture:** a pointer may go from an equation token to a picture element (`{from: 'tokId', toPic: 'svgElementId', label}`): measure the picture element's box in the same overlay coordinates and route the arrow between the two panels.
 - Keep labels apart: if two labels would touch, move one to the other side or shorten it.
+- **No halfway numbers in text:** a number in a sentence, title or diagram header shows its final value for that frame. Never count it up or down during a move (no "0.488 mol" or "0.69 mol" on the way to 0.500 or 1.00). Animate the picture, not the text. Live readouts sit on their own line, never inside a title.
 
 ### Current flow (circuits)
 - Draw the circuit flat in 2D SVG. Show current as dots moving along the wires.
@@ -132,7 +139,7 @@ See `examples/ultra-puzzle-demo.html` for a working gate, lab, notebook page and
 ## 13. Checklist before sharing
 
 - [ ] Test at phone width (≈ 390 px) in dark mode, and once with MathJax blocked.
-- [ ] Every frame: nothing overlaps, readout doesn't hide the key point.
+- [ ] Every frame, at the start, middle and end of each move: no label on a token, the legend or another label (box check passes); no number shows a halfway value; readout doesn't hide the key point.
 - [ ] Arithmetic double-checked; answer plugged back in; every rounded step uses ≈, not =.
 - [ ] Puzzle and quiz options shuffled (the right one is not always first).
 - [ ] Last chapter shows what to write in the notebook (and the chat message doesn't give the answer away).
